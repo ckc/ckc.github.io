@@ -8,9 +8,9 @@ import * as THREE from "three";
 const THEMES = {
   toronto: {
     clear: 0x050506,
-    fogNear: 220,
-    fogFar: 900,
-    // Ethan-like near-white structure; cool signal only as sparse accent
+    // Fog hides the finite grid edge so the carpet feels infinite / full-page
+    fogNear: 90,
+    fogFar: 380,
     base: new THREE.Color(0xe6e8ec),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a1520,
@@ -19,8 +19,8 @@ const THEMES = {
   },
   hongkong: {
     clear: 0x050506,
-    fogNear: 220,
-    fogFar: 900,
+    fogNear: 90,
+    fogFar: 380,
     base: new THREE.Color(0xe8e4de),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
@@ -695,7 +695,7 @@ async function buildCityPoints(city, mobile) {
   const FIT = 0.82;
   const MAX_R = 145;
 
-  builder.groundGrid(160, mobile ? 10 : 7);
+  builder.groundGrid(320, mobile ? 12 : 8);
   if (city === "toronto") {
     builder.waterPlane(70, 160, 280, dens); // Lake Ontario south
   } else {
@@ -755,24 +755,24 @@ async function buildCityPoints(city, mobile) {
     });
   }
 
-  // Dense street grid — wide enough that FOV crops edges (true full-bleed)
+  // Huge street carpet — physical edge past fog so the city never reads as an island
   {
     const rand = mulberry32(city === "hongkong" ? 99 : 42);
-    const cols = mobile ? 11 : 16;
-    const rows = mobile ? 9 : 13;
-    const pitch = 18;
+    const cols = mobile ? 14 : 22;
+    const rows = mobile ? 12 : 18;
+    const pitch = 17;
     for (let bx = -cols; bx <= cols; bx++) {
       for (let bz = -rows; bz <= rows; bz++) {
         const x = bx * pitch + (rand() - 0.5) * 5;
         const z = bz * pitch + (rand() - 0.5) * 5;
         if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 5)) continue;
-        if (city === "toronto" && z > 120) continue;
-        if (city === "hongkong" && z > 70 && Math.abs(x) < 18) continue;
+        if (city === "toronto" && z > 150) continue;
+        if (city === "hongkong" && z > 90 && Math.abs(x) < 22) continue;
         const dist = Math.hypot(bx, bz);
         const w = 5 + rand() * 10;
         const depth = 5 + rand() * 9;
         const hCore = city === "hongkong" ? 100 : 90;
-        const h = 16 + rand() * (dist < 4 ? hCore : dist < 8 ? 58 : 36);
+        const h = 14 + rand() * (dist < 5 ? hCore : dist < 10 ? 52 : dist < 16 ? 34 : 22);
         builder.building(
           [
             [x - w / 2, z - depth / 2],
@@ -781,7 +781,7 @@ async function buildCityPoints(city, mobile) {
             [x - w / 2, z + depth / 2],
           ],
           h,
-          { windows: h > 16, scatter: 0.07, landmark: false }
+          { windows: h > 18, scatter: 0.06, landmark: false }
         );
       }
     }
@@ -817,41 +817,41 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
-  // Close + ultra-wide FOV so the street grid is cropped by the viewport (Ethan full-bleed)
+  // Low/close hero so towers fill left↔right; aerial uses fog to hide the fabric edge
   if (city === "hongkong") {
     return [
       {
-        pos: new THREE.Vector3(95, 42, 125),
-        look: new THREE.Vector3(5, 48, 5),
+        pos: new THREE.Vector3(55, 28, 78),
+        look: new THREE.Vector3(10, 55, -5),
+        fov: 92,
+      },
+      {
+        pos: new THREE.Vector3(-70, 38, 60),
+        look: new THREE.Vector3(15, 50, 0),
         fov: 88,
       },
       {
-        pos: new THREE.Vector3(-105, 55, 95),
-        look: new THREE.Vector3(8, 45, 5),
-        fov: 84,
-      },
-      {
-        pos: new THREE.Vector3(40, 210, 145),
-        look: new THREE.Vector3(2, 8, 5),
-        fov: 90,
+        pos: new THREE.Vector3(30, 175, 120),
+        look: new THREE.Vector3(5, 10, 5),
+        fov: 85,
       },
     ];
   }
   return [
     {
-      pos: new THREE.Vector3(90, 40, 120),
-      look: new THREE.Vector3(-6, 48, 5),
+      pos: new THREE.Vector3(50, 26, 72),
+      look: new THREE.Vector3(-5, 52, -8),
+      fov: 92,
+    },
+    {
+      pos: new THREE.Vector3(-65, 36, 55),
+      look: new THREE.Vector3(5, 48, 0),
       fov: 88,
     },
     {
-      pos: new THREE.Vector3(-100, 52, 90),
-      look: new THREE.Vector3(-2, 44, 5),
-      fov: 84,
-    },
-    {
-      pos: new THREE.Vector3(35, 215, 140),
-      look: new THREE.Vector3(-4, 6, 4),
-      fov: 90,
+      pos: new THREE.Vector3(25, 180, 115),
+      look: new THREE.Vector3(-2, 8, 5),
+      fov: 85,
     },
   ];
 }
