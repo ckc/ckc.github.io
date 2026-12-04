@@ -1,4 +1,4 @@
-import { createEngine } from "./city.js?v=fabric2";
+import { createEngine } from "./city.js?v=aerial1";
 
 const STORAGE_KEY = "jackchan-city";
 const VALID = new Set(["toronto", "hongkong"]);

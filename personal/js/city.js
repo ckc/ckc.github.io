@@ -818,11 +818,10 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
-  // Full landmark height + street/ground in frame (base→tip, not cropped)
+  // Shots 0–1: street + full towers; shot 2 (Contact): Ethan 高空俯視 bird's-eye
   if (city === "hongkong") {
     return [
       {
-        // harbour three-quarter: street + IFC/BoC/ICC full height
         pos: new THREE.Vector3(128, 48, 178),
         look: new THREE.Vector3(6, 62, 8),
         fov: 52,
@@ -833,16 +832,15 @@ function cityShots(city) {
         fov: 50,
       },
       {
-        // aerial still shows street grid under towers
-        pos: new THREE.Vector3(52, 148, 158),
-        look: new THREE.Vector3(4, 8, 6),
-        fov: 52,
+        // Contact — 高空俯視: angled bird's-eye over harbour grid (Ethan contact)
+        pos: new THREE.Vector3(95, 220, 145),
+        look: new THREE.Vector3(2, 4, 6),
+        fov: 46,
       },
     ];
   }
   return [
     {
-      // street + CN Tower full (legs on ground → antenna tip)
       pos: new THREE.Vector3(128, 46, 182),
       look: new THREE.Vector3(-14, 68, 10),
       fov: 52,
@@ -853,9 +851,10 @@ function cityShots(city) {
       fov: 50,
     },
     {
-      pos: new THREE.Vector3(46, 150, 156),
-      look: new THREE.Vector3(-4, 6, 6),
-      fov: 52,
+      // Contact — 高空俯視: angled bird's-eye over downtown + streets
+      pos: new THREE.Vector3(88, 225, 140),
+      look: new THREE.Vector3(-8, 3, 4),
+      fov: 46,
     },
   ];
 }
