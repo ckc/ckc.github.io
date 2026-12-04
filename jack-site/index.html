@@ -3,186 +3,202 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jack Chan — Data Center Ops · Toronto & Hong Kong</title>
-  <meta name="description" content="Jack Chan (K.C.) — data center technician and infra automation advocate spanning DigitalOcean, AWS, Microsoft, and AMD. Toronto and Hong Kong." />
+  <meta name="theme-color" content="#050506" />
+  <meta name="color-scheme" content="dark" />
+  <title>Jack Chan</title>
+  <meta name="description" content="Jack Chan — data center ops across DigitalOcean, AWS, Microsoft, and AMD. Toronto and Hong Kong." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div class="city-bg" aria-hidden="true">
-    <div class="city-bg__layer city-bg__layer--toronto"></div>
-    <div class="city-bg__layer city-bg__layer--hongkong"></div>
-    <div class="city-bg__scrim"></div>
-  </div>
-
-  <header class="site-header">
-    <a class="brand" href="#top">Jack Chan</a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#story">Story</a>
-      <a href="#work">Work</a>
-      <a href="projects.html">Projects</a>
-      <a href="#contact">Contact</a>
+  <header class="site-header" data-home="true" data-scrolled="false">
+    <nav class="site-nav">
+      <a class="site-mark" href="#index">Jack Chan</a>
+      <div class="site-links">
+        <a aria-current="page" href="#index">Index</a>
+        <a href="projects.html">Projects</a>
+        <a href="https://ckc.github.io" target="_blank" rel="noopener noreferrer">Blog</a>
+      </div>
+      <div class="city-switch" role="group" aria-label="City skyline">
+        <button type="button" class="city-chip" data-set-city="toronto" aria-pressed="true">
+          <span class="city-chip__host">toronto</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
+        </button>
+        <button type="button" class="city-chip" data-set-city="hongkong" aria-pressed="false">
+          <span class="city-chip__host">hongkong</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
+        </button>
+      </div>
     </nav>
-    <div class="city-switch" role="group" aria-label="City theme">
-      <button type="button" class="city-chip" data-set-city="toronto" aria-pressed="true">
-        <span class="city-chip__host">toronto</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
-      </button>
-      <button type="button" class="city-chip" data-set-city="hongkong" aria-pressed="false">
-        <span class="city-chip__host">hongkong</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
-      </button>
-    </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <p class="hero__city-label" data-city-label>Toronto</p>
-      <h1 class="hero__name">Jack Chan</h1>
-      <p class="hero__tagline">I keep cloud racks alive — from Victoria Harbour to Lake Ontario.</p>
-      <p class="hero__support">
-        Data center ops across DigitalOcean, AWS, Microsoft, and AMD. Infra automation practitioner spanning Hong Kong and Toronto.
-      </p>
-      <div class="hero__cta">
-        <a class="btn btn--primary" href="#work">Selected work</a>
-        <a class="btn btn--ghost" href="#contact">Get in touch</a>
+  <div class="scene" aria-hidden="true">
+    <canvas class="scene-canvas"></canvas>
+    <div class="scene-vignette"></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner">DigitalOcean</div></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner">AWS Hong Kong</div></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner">MyTAG / MyDSE</div></div>
+    <div class="reticle" data-reticle="true">
+      <div class="reticle-ring"></div>
+      <div class="reticle-tag" data-reticle-tag="true"></div>
+    </div>
+  </div>
+
+  <div class="hud" data-section="0">
+    <nav class="hud-rail" aria-label="Sections">
+      <button type="button" data-active="true" aria-current="true" aria-label="Intro">
+        <span class="hud-rail-name">Intro</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="About">
+        <span class="hud-rail-name">About</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="Work">
+        <span class="hud-rail-name">Work</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="Contact">
+        <span class="hud-rail-name">Contact</span><span class="hud-rail-tick"></span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="relative z-10">
+    <section data-scene="true" id="index" class="relative min-h-[100svh] flex flex-col justify-end px-5 md:px-10 pb-24 md:pb-40">
+      <h1 class="hero-title">
+        <span class="hero-line"><span style="--d:200ms">Jack</span></span>
+        <span class="hero-line"><span style="--d:320ms">Chan</span></span>
+      </h1>
+      <div class="mt-7 md:mt-9">
+        <div class="hero-in" style="--d:600ms">
+          <p class="hero-sub">I keep cloud racks alive — from Victoria Harbour to Lake Ontario.</p>
+          <p class="hero-proof">Data center ops across DigitalOcean, AWS, Microsoft, and AMD.</p>
+        </div>
       </div>
     </section>
 
-    <section class="story" id="story">
-      <h2>The racks never sleep. Neither does the work behind them.</h2>
-      <div class="story__prose">
-        <p>
-          My first production rackdown was in Hong Kong — an AWS cluster where minutes mattered and the SLA was the only scoreboard that counted.
-          Four years of host deployment, ToR networking, DWDM, and rack lifecycle work taught me how physical metal becomes a cloud.
-        </p>
-        <p>
-          After Hong Kong I moved to Canada: Microsoft data center ops, Dell field support (including Air Canada’s Win10 upgrade),
-          a stretch on AMD’s DCGPU systems in Markham, and now DigitalOcean in Toronto — still hands-on with infrastructure,
-          still writing the little tools that make ops faster.
-        </p>
-        <p>
-          I build Tampermonkey helpers, shell pipelines, and self-service panels so technicians spend less time hunting commands
-          and more time fixing the fleet. Spine-leaf fabrics, bare metal to hypervisor netflow, CI packaging —
-          the boring details that keep the internet boringly reliable.
-        </p>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="Highlights">
-      <div class="stat">
-        <p class="stat__value">7+</p>
-        <p class="stat__label">Years in data centers</p>
-      </div>
-      <div class="stat">
-        <p class="stat__value">4</p>
-        <p class="stat__label">Hyperscale &amp; cloud shops</p>
-      </div>
-      <div class="stat">
-        <p class="stat__value">2</p>
-        <p class="stat__label">Home cities</p>
-      </div>
-      <div class="stat">
-        <p class="stat__value">2</p>
-        <p class="stat__label">Nonprofit side projects</p>
-      </div>
-    </section>
-
-    <section class="provenance">
-      <div>
-        <h3>Shops I’ve worked</h3>
-        <ul class="logo-list">
-          <li>DigitalOcean</li>
-          <li>AWS</li>
-          <li>Microsoft</li>
-          <li>AMD</li>
-          <li>Dell / AVASO</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Where I’ve been</h3>
-        <ul class="logo-list">
-          <li>Toronto, ON</li>
-          <li>Hong Kong</li>
-          <li>Markham, ON</li>
-          <li>Bristol, UK</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="work" id="work">
-      <div class="section-head">
-        <h2>Selected work</h2>
-        <a class="text-link" href="projects.html">All projects →</a>
-      </div>
-      <ol class="work-list">
-        <li class="work-item">
-          <div class="work-item__meta">
-            <span class="work-item__role">Data Center Technician</span>
-            <span class="work-item__when">2025–now</span>
-          </div>
-          <h3>DigitalOcean · Toronto</h3>
-          <p>Hands-on cloud infrastructure ops in Toronto — keeping DigitalOcean’s AI-native platform reliable at the metal layer.</p>
-        </li>
-        <li class="work-item">
-          <div class="work-item__meta">
-            <span class="work-item__role">DCGPU System Eng</span>
-            <span class="work-item__when">2025</span>
-          </div>
-          <h3>AMD · Markham</h3>
-          <p>GPU systems engineering for data center platforms — bridging hardware bring-up and production readiness.</p>
-        </li>
-        <li class="work-item">
-          <div class="work-item__meta">
-            <span class="work-item__role">Data Center Technician</span>
-            <span class="work-item__when">2018–2022</span>
-          </div>
-          <h3>AWS · Hong Kong</h3>
+    <section data-scene="true" id="about" class="relative min-h-[130svh] flex items-center px-5 md:px-10 py-32">
+      <div class="panel max-w-[35rem]" data-reveal="true">
+        <p class="section-label">About</p>
+        <h2 class="statement">The racks never sleep. Neither does the work behind them.</h2>
+        <div class="mt-6 space-y-4 body-copy">
           <p>
-            Host deployment and repair, ToR and DWDM networking, rack deploy/decommission, and production rackdown response within SLA.
-            Built Tampermonkey tooling to auto-generate internal ops commands.
+            My first production rackdown was in Hong Kong — an AWS cluster where minutes mattered and the SLA was the only scoreboard that counted.
+            Four years of host deployment, ToR networking, DWDM, and rack lifecycle work taught me how physical metal becomes a cloud.
           </p>
-        </li>
-      </ol>
-    </section>
-
-    <section class="side">
-      <h2>Built because I needed it</h2>
-      <div class="side-grid">
-        <article class="side-card">
-          <h3>MyTAG</h3>
-          <p>Auto-generated timetables for universities and academies in Hong Kong — a nonprofit side project for students drowning in schedule chaos.</p>
-        </article>
-        <article class="side-card">
-          <h3>MyDSE</h3>
-          <p>Course selection helper keyed to HKDSE scores — helping students map exam results to university program choices.</p>
-        </article>
-        <article class="side-card">
-          <h3>Ops tooling</h3>
-          <p>Shell, PHP, Rails, and browser userscripts that turn tribal knowledge into one-click procedures for DC techs.</p>
-        </article>
+          <p>
+            After Hong Kong I moved to Canada: Microsoft data center ops, Dell field support (including Air Canada’s Win10 upgrade),
+            a stretch on AMD’s DCGPU systems in Markham, and now DigitalOcean in Toronto — still hands-on with infrastructure,
+            still writing the little tools that make ops faster.
+          </p>
+          <p>
+            I build Tampermonkey helpers, shell pipelines, and self-service panels so technicians spend less time hunting commands
+            and more time fixing the fleet.
+          </p>
+        </div>
+        <dl class="stats">
+          <div><dt>Years in DCs</dt><dd><span data-count-to="7" data-suffix="+">7+</span></dd></div>
+          <div><dt>Cloud shops</dt><dd><span data-count-to="4">4</span></dd></div>
+          <div><dt>Home cities</dt><dd><span data-count-to="2">2</span></dd></div>
+        </dl>
+        <div class="press">
+          <p class="press-label">Shops I’ve worked</p>
+          <ul>
+            <li>DigitalOcean</li>
+            <li>AWS</li>
+            <li>Microsoft</li>
+            <li>AMD</li>
+            <li>Dell / AVASO</li>
+          </ul>
+          <p class="press-label mt-6">Where I’ve been</p>
+          <ul>
+            <li>Toronto</li>
+            <li>Hong Kong</li>
+            <li>Markham</li>
+            <li>Bristol</li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <section class="contact" id="contact">
-      <h2>Building something in the racks — or between cities?</h2>
-      <p>
-        Tips on infra automation, DC tooling, collaboration ideas, or just saying hi from Toronto or Hong Kong.
-        I read everything.
-      </p>
-      <div class="contact__links">
-        <a class="btn btn--primary" href="https://linkedin.com/in/imckc" target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn btn--ghost" href="https://github.com/ckc" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn--ghost" href="https://ckc.github.io" target="_blank" rel="noopener">Blog</a>
+    <section data-scene="true" id="work" class="relative min-h-[130svh] flex items-center px-5 md:px-10 py-32">
+      <div class="panel w-full max-w-[38rem] md:ml-auto md:mr-8" data-reveal="true">
+        <p class="section-label">Selected work</p>
+        <ol class="project-list">
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="0">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">DigitalOcean</span>
+                  <span class="project-link">Toronto · now</span>
+                </span>
+                <span class="project-desc">Hands-on cloud infrastructure ops — keeping DigitalOcean’s AI-native platform reliable at the metal layer.</span>
+                <span class="project-meta">
+                  <span>Data Center Technician</span>
+                  <span class="project-stats">2025–now</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="1">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">AWS Hong Kong</span>
+                  <span class="project-link">2018–2022</span>
+                </span>
+                <span class="project-desc">Host deployment and repair, ToR and DWDM networking, rack deploy/decommission, and production rackdown response within SLA. Built Tampermonkey tooling for internal ops commands.</span>
+                <span class="project-meta">
+                  <span>Data Center Technician</span>
+                  <span class="project-stats">4 years</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <a href="projects.html" class="project-row group" data-project-row="true" data-project-index="2">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">MyTAG &amp; MyDSE</span>
+                  <span class="project-link">Nonprofit<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
+                </span>
+                <span class="project-desc">Hong Kong student tools — auto-generated university timetables, and HKDSE score–aware course selection.</span>
+                <span class="project-meta">
+                  <span>Creator · nonprofit</span>
+                  <span class="project-stats">Side projects</span>
+                </span>
+              </span>
+            </a>
+          </li>
+        </ol>
+        <a href="projects.html" class="all-projects group">All projects<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
       </div>
     </section>
-  </main>
 
-  <footer class="site-footer">
-    <p><span data-city-label>Toronto</span> · Hong Kong · Glocal</p>
-    <p class="site-footer__fine">© <span id="year"></span> Jack Chan (K.C.)</p>
-  </footer>
+    <section data-scene="true" id="contact" class="relative min-h-[100svh] flex flex-col justify-end px-5 md:px-10 pb-24 md:pb-32">
+      <div data-reveal="true">
+        <p class="section-label">Contact</p>
+        <h2 class="contact-title">Building something<br />in the racks?</h2>
+        <p class="contact-sub">Infra automation, DC tooling, collaboration ideas, or just saying hi from Toronto or Hong Kong. I read everything.</p>
+        <a href="https://linkedin.com/in/imckc" target="_blank" rel="noopener noreferrer" class="email-link group">
+          linkedin.com/in/imckc
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" class="email-arrow" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
+        <ul class="social">
+          <li><a href="https://github.com/ckc" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://ckc.github.io" target="_blank" rel="noopener noreferrer">Blog</a></li>
+          <li><a href="https://linkedin.com/in/imckc" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+        </ul>
+        <p class="colophon">© <span id="year"></span> Jack Chan (K.C.) · <span data-city-label>Toronto</span> · Hong Kong</p>
+      </div>
+    </section>
+  </div>
 
-  <script src="js/main.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
