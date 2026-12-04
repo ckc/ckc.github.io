@@ -36,7 +36,6 @@ html {
 
 body {
   background: var(--bg);
-  antialiased: true;
   -webkit-font-smoothing: antialiased;
 }
 
