@@ -3,6 +3,10 @@ import { createEngine } from "./city.js";
 const STORAGE_KEY = "jackchan-city";
 const VALID = new Set(["toronto", "hongkong"]);
 const LABELS = { toronto: "Toronto", hongkong: "Hong Kong" };
+const BEACONS = {
+  toronto: ["CN Tower", "First Canadian Place", "Scotia Plaza"],
+  hongkong: ["IFC", "Bank of China", "ICC"],
+};
 
 const yearEl = document.getElementById("year");
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -25,6 +29,10 @@ function applyCityChrome(city, { persist = true } = {}) {
   });
   document.querySelectorAll("[data-city-label]").forEach((el) => {
     el.textContent = LABELS[city];
+  });
+  const names = BEACONS[city] || BEACONS.toronto;
+  document.querySelectorAll("[data-beacon-text]").forEach((el, i) => {
+    if (names[i]) el.textContent = names[i];
   });
   if (persist) {
     localStorage.setItem(STORAGE_KEY, city);
