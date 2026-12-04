@@ -8,8 +8,8 @@ import * as THREE from "three";
 const THEMES = {
   toronto: {
     clear: 0x050506,
-    fogNear: 110,
-    fogFar: 560,
+    fogNear: 220,
+    fogFar: 900,
     // Ethan-like near-white structure; cool signal only as sparse accent
     base: new THREE.Color(0xe6e8ec),
     signal: new THREE.Color(0xff5c21),
@@ -19,8 +19,8 @@ const THEMES = {
   },
   hongkong: {
     clear: 0x050506,
-    fogNear: 110,
-    fogFar: 560,
+    fogNear: 220,
+    fogFar: 900,
     base: new THREE.Color(0xe8e4de),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
@@ -190,7 +190,7 @@ function createPointMaterial(theme) {
       uBase: { value: theme.base.clone() },
       uSignal: { value: theme.signal.clone() },
       uIntro: { value: 0 },
-      uSize: { value: 1.55 },
+      uSize: { value: 1.85 },
       uPointer: { value: new THREE.Vector2(10, 10) },
       uGlow: { value: 0 },
       uAspect: { value: 1 },
@@ -220,11 +220,11 @@ function createPointMaterial(theme) {
       varying float vAlpha;
 
       float fogFactor(float depth) {
-        // gentler fog so edges stay readable
-        return 1.0 - smoothstep(uFogNear, uFogFar, depth) * 0.72;
+        // keep far fabric visible so the city reads full-bleed
+        return 1.0 - smoothstep(uFogNear, uFogFar, depth) * 0.55;
       }
       float distanceGain(float depth) {
-        return mix(1.15, 1.9, smoothstep(100.0, 380.0, depth));
+        return mix(1.2, 2.2, smoothstep(80.0, 420.0, depth));
       }
 
       void main() {
@@ -283,8 +283,8 @@ function createPointMaterial(theme) {
         else if (isWindow) size *= 0.95;
         else size *= 0.75;
         // keep distant edges visible (Ethan's distanceGain trick)
-        size *= mix(1.35, 0.75, smoothstep(40.0, 260.0, depth));
-        gl_PointSize = clamp(size, 1.0, 11.0);
+        size *= mix(1.4, 0.95, smoothstep(40.0, 320.0, depth));
+        gl_PointSize = clamp(size, 1.2, 12.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -691,17 +691,18 @@ async function buildCityPoints(city, mobile) {
   const data = await res.json();
 
   const builder = new PointBuilder(dens);
-  const FIT = 0.48; // pull OSM fabric into camera-readable core
-  const MAX_R = 72;
+  // Wide Ethan-like fabric — city must fill the full viewport, not a center island
+  const FIT = 0.82;
+  const MAX_R = 145;
 
-  builder.groundGrid(88, mobile ? 9 : 6);
+  builder.groundGrid(160, mobile ? 10 : 7);
   if (city === "toronto") {
-    builder.waterPlane(42, 95, 180, dens); // Lake Ontario south
+    builder.waterPlane(70, 160, 280, dens); // Lake Ontario south
   } else {
-    builder.waterPlane(38, 88, 180, dens); // Victoria Harbour band
+    builder.waterPlane(65, 150, 280, dens); // Victoria Harbour band
     addHKRidge(builder, dens);
   }
-  builder.horizon(150, mobile ? 70 : 120);
+  builder.horizon(220, mobile ? 100 : 180);
 
   // --- Hand-built icons first (readable silhouettes) ---
   let beacons = [];
@@ -744,36 +745,45 @@ async function buildCityPoints(city, mobile) {
     const cz = ((b.z0 + b.z1) / 2) * FIT;
     if (Math.hypot(cx, cz) > MAX_R) continue;
     if (exclude.some(([ex, ez, r]) => Math.hypot(cx - ex, cz - ez) < r)) continue;
-    const h = Math.min(b.h * FIT * 1.05, city === "toronto" ? 62 : 58);
-    if (h < 6) continue;
+    const h = Math.min(b.h * FIT * 1.15, city === "toronto" ? 95 : 88);
+    if (h < 5) continue;
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
       windows: h > 14,
-      scatter: city === "hongkong" ? 0.11 : 0.09,
+      scatter: city === "hongkong" ? 0.1 : 0.08,
       landmark: false,
     });
   }
 
-  // Extra HK density strips (canyon feel) — edge-first
-  if (city === "hongkong") {
-    const rand = mulberry32(99);
-    for (let i = 0; i < 55; i++) {
-      const x = (rand() - 0.5) * 110;
-      const z = (rand() - 0.5) * 90;
-      if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 4)) continue;
-      if (z > 40) continue;
-      const w = 3 + rand() * 5;
-      const h = 28 + rand() * 55;
-      builder.building(
-        [
-          [x - w / 2, z - w / 2],
-          [x + w / 2, z - w / 2],
-          [x + w / 2, z + w / 2],
-          [x - w / 2, z + w / 2],
-        ],
-        h,
-        { windows: true, scatter: 0.1, landmark: false }
-      );
+  // Dense street grid — wide enough that FOV crops edges (true full-bleed)
+  {
+    const rand = mulberry32(city === "hongkong" ? 99 : 42);
+    const cols = mobile ? 11 : 16;
+    const rows = mobile ? 9 : 13;
+    const pitch = 18;
+    for (let bx = -cols; bx <= cols; bx++) {
+      for (let bz = -rows; bz <= rows; bz++) {
+        const x = bx * pitch + (rand() - 0.5) * 5;
+        const z = bz * pitch + (rand() - 0.5) * 5;
+        if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 5)) continue;
+        if (city === "toronto" && z > 120) continue;
+        if (city === "hongkong" && z > 70 && Math.abs(x) < 18) continue;
+        const dist = Math.hypot(bx, bz);
+        const w = 5 + rand() * 10;
+        const depth = 5 + rand() * 9;
+        const hCore = city === "hongkong" ? 100 : 90;
+        const h = 16 + rand() * (dist < 4 ? hCore : dist < 8 ? 58 : 36);
+        builder.building(
+          [
+            [x - w / 2, z - depth / 2],
+            [x + w / 2, z - depth / 2],
+            [x + w / 2, z + depth / 2],
+            [x - w / 2, z + depth / 2],
+          ],
+          h,
+          { windows: h > 16, scatter: 0.07, landmark: false }
+        );
+      }
     }
   }
 
@@ -807,46 +817,41 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
+  // Close + ultra-wide FOV so the street grid is cropped by the viewport (Ethan full-bleed)
   if (city === "hongkong") {
     return [
       {
-        // wide harbour establishing — full IFC pair + BoC + ICC crown in frame
-        pos: new THREE.Vector3(135, 62, 190),
-        look: new THREE.Vector3(4, 85, 4),
-        fov: 50,
+        pos: new THREE.Vector3(95, 42, 125),
+        look: new THREE.Vector3(5, 48, 5),
+        fov: 88,
       },
       {
-        // mid orbit past Central / BoC — still whole towers readable
-        pos: new THREE.Vector3(-140, 78, 115),
-        look: new THREE.Vector3(8, 75, 2),
-        fov: 48,
+        pos: new THREE.Vector3(-105, 55, 95),
+        look: new THREE.Vector3(8, 45, 5),
+        fov: 84,
       },
       {
-        // LAST ONLY — high-angle bird's-eye like Ethan contact shot
-        pos: new THREE.Vector3(72, 268, 155),
-        look: new THREE.Vector3(4, 8, 6),
-        fov: 46,
+        pos: new THREE.Vector3(40, 210, 145),
+        look: new THREE.Vector3(2, 8, 5),
+        fov: 90,
       },
     ];
   }
   return [
     {
-      // wide establishing — FULL CN Tower (legs → Skypod → antenna) in frame
-      pos: new THREE.Vector3(125, 58, 175),
-      look: new THREE.Vector3(-16, 78, 6),
-      fov: 48,
+      pos: new THREE.Vector3(90, 40, 120),
+      look: new THREE.Vector3(-6, 48, 5),
+      fov: 88,
     },
     {
-      // mid orbit facing CN / FCP / TD — still whole tower readable
-      pos: new THREE.Vector3(-125, 72, 110),
-      look: new THREE.Vector3(-8, 70, 2),
-      fov: 46,
+      pos: new THREE.Vector3(-100, 52, 90),
+      look: new THREE.Vector3(-2, 44, 5),
+      fov: 84,
     },
     {
-      // LAST ONLY — high-angle isometric over downtown + lake
-      pos: new THREE.Vector3(68, 275, 148),
-      look: new THREE.Vector3(-8, 6, 4),
-      fov: 46,
+      pos: new THREE.Vector3(35, 215, 140),
+      look: new THREE.Vector3(-4, 6, 4),
+      fov: 90,
     },
   ];
 }
@@ -960,6 +965,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
 
     points = new THREE.Points(built.geometry, material);
     cityRoot.add(points);
+    cityRoot.scale.setScalar(1);
+    cityRoot.updateMatrixWorld(true);
     root.dataset.ready = "true";
     delete root.dataset.fallback;
   }
@@ -1032,14 +1039,16 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     if (!pointer.active || !hoverLandmarks.length) return null;
     let best = null;
     let bestDist = Infinity;
+    const tmp = new THREE.Vector3();
     for (const lm of hoverLandmarks) {
       // sample base / mid / tip so tall towers stay pickable
       const samples = [lm.base, lm.pos, lm.tip];
       for (const s of samples) {
-        _v.copy(s).project(camera);
-        if (_v.z > 1) continue;
-        const sx = (_v.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-_v.y * 0.5 + 0.5) * window.innerHeight;
+        cityRoot.localToWorld(tmp.copy(s));
+        tmp.project(camera);
+        if (tmp.z > 1) continue;
+        const sx = (tmp.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
         const d = Math.hypot(sx - pointer.x, sy - pointer.y);
         const thresh = lm.hitPx;
         if (d < thresh && d < bestDist) {
@@ -1059,7 +1068,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
         el.style.opacity = "0";
         return;
       }
-      _v.copy(anchor).project(camera);
+      cityRoot.localToWorld(_v.copy(anchor));
+      _v.project(camera);
       const visible = _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
       const x = (_v.x * 0.5 + 0.5) * window.innerWidth;
       const y = (-_v.y * 0.5 + 0.5) * window.innerHeight;
@@ -1070,7 +1080,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
       // Ethan-like: labels appear on hover / project focus, not always on
       el.style.opacity = visible && on ? "1" : "0";
       if (material && activeProject === i) {
-        material.uniforms.uHover.value.set(anchor.x, anchor.z, 16, anchor.y);
+        const wp = cityRoot.localToWorld(anchor.clone());
+        material.uniforms.uHover.value.set(wp.x, wp.z, 16, wp.y);
         material.uniforms.uHoverAmt.value = 1;
       }
     });
@@ -1092,8 +1103,13 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
       reticle.style.opacity = "1";
       if (reticleTag) reticleTag.textContent = hoveredLandmark.name;
       if (material) {
-        const p = hoveredLandmark.pos;
-        material.uniforms.uHover.value.set(p.x, p.z, Math.max(12, hoveredLandmark.h * 0.12), hoveredLandmark.h);
+        const wp = cityRoot.localToWorld(hoveredLandmark.pos.clone());
+        material.uniforms.uHover.value.set(
+          wp.x,
+          wp.z,
+          Math.max(14, hoveredLandmark.h * 0.12 * cityRoot.scale.x),
+          hoveredLandmark.h * cityRoot.scale.y
+        );
         material.uniforms.uHoverAmt.value = 1;
       }
     } else {
@@ -1142,7 +1158,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     /** Screen-space landmark hits for QA / browse simulation */
     getHoverDebug() {
       return hoverLandmarks.map((lm) => {
-        _v.copy(lm.pos).project(camera);
+        cityRoot.localToWorld(_v.copy(lm.pos));
+        _v.project(camera);
         return {
           name: lm.name,
           x: (_v.x * 0.5 + 0.5) * window.innerWidth,

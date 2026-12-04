@@ -204,19 +204,11 @@ ol {
   background-size: auto, 26px 26px;
 }
 .scene-vignette {
-  /* Option B: dim city behind left text column only; keep skyline bright on the right */
+  /* Barely shade left text — do not crop the city visually */
   background:
-    linear-gradient(
-      90deg,
-      #050506f2 0%,
-      #050506d6 18%,
-      #05050699 32%,
-      #05050640 46%,
-      transparent 58%
-    ),
-    linear-gradient(#050506b3, transparent 18%),
-    linear-gradient(transparent 58%, #050506e6),
-    radial-gradient(130% 100% at 62% 45%, transparent 48%, #05050699 100%);
+    linear-gradient(90deg, #05050699 0%, #05050633 8%, transparent 18%),
+    linear-gradient(#05050666, transparent 10%),
+    linear-gradient(transparent 82%, #050506b0);
   position: absolute;
   inset: 0;
   pointer-events: none;
