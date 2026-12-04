@@ -8,8 +8,8 @@ import * as THREE from "three";
 const THEMES = {
   toronto: {
     clear: 0x050506,
-    fogNear: 55,
-    fogFar: 320,
+    fogNear: 90,
+    fogFar: 480,
     // Ethan-like near-white structure; cool signal only as sparse accent
     base: new THREE.Color(0xe6e8ec),
     signal: new THREE.Color(0xff5c21),
@@ -19,8 +19,8 @@ const THEMES = {
   },
   hongkong: {
     clear: 0x050506,
-    fogNear: 50,
-    fogFar: 300,
+    fogNear: 90,
+    fogFar: 480,
     base: new THREE.Color(0xe8e4de),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
@@ -341,37 +341,108 @@ function pointBox(builder, x, z, y0, y1, w, d, type, dens, scatter = 0.2) {
   }
 }
 
-/** Unmistakable CN Tower silhouette. */
+/** Unmistakable CN Tower — legs + fat Skypod + thin antenna (must read at a glance). */
 function addCNTower(builder, dens, x = -18, z = 8) {
   const L = TYPE.landmark;
-  // tripod legs
+  const d = Math.max(0.85, dens);
+
+  // concrete tripod legs (wide splay — classic base)
   for (let i = 0; i < 3; i++) {
-    const ang = (i / 3) * Math.PI * 2;
-    const lx = x + Math.cos(ang) * 5;
-    const lz = z + Math.sin(ang) * 5;
-    builder.line(lx, 0, lz, x, 22, z, 0.4 / dens, L);
-    for (let t = 0; t < 18 * dens; t++) {
-      const u = t / (18 * dens);
-      builder.push(lx + (x - lx) * u + (Math.random() - 0.5) * 0.3, 22 * u, lz + (z - lz) * u + (Math.random() - 0.5) * 0.3, L);
+    const ang = (i / 3) * Math.PI * 2 + 0.2;
+    const lx = x + Math.cos(ang) * 9.5;
+    const lz = z + Math.sin(ang) * 9.5;
+    // thick leg as tapered tube of rings
+    const steps = Math.round(36 * d);
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps;
+      const y = 28 * u;
+      const rLeg = 1.35 * (1 - u * 0.55);
+      const px = lx + (x - lx) * u;
+      const pz = lz + (z - lz) * u;
+      const n = Math.max(8, Math.round(10 * d));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        builder.push(px + Math.cos(a) * rLeg, y, pz + Math.sin(a) * rLeg, L);
+      }
     }
+    builder.line(lx, 0, lz, x, 28, z, 0.28 / d, L);
   }
-  // main shaft
-  pointCylinder(builder, x, z, 18, 78, 1.1, L, dens, 12);
-  pointCylinder(builder, x, z, 78, 92, 0.7, L, dens, 10);
-  // Skypod disc
-  for (let r = 1.5; r <= 5.2; r += 0.35 / dens) {
-    const n = Math.round(18 + r * 6);
+
+  // hex-ish main shaft (tapers upward)
+  const shaftBottom = 26;
+  const shaftTop = 98;
+  const shaftRows = Math.round(95 * d);
+  for (let i = 0; i <= shaftRows; i++) {
+    const u = i / shaftRows;
+    const y = shaftBottom + (shaftTop - shaftBottom) * u;
+    const r = 1.55 - u * 0.55;
+    const n = Math.max(10, Math.round(14 * d));
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2;
-      builder.push(x + Math.cos(a) * r, 94, z + Math.sin(a) * r, L);
-      builder.push(x + Math.cos(a) * r, 97, z + Math.sin(a) * r, L);
+      builder.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r, L);
     }
   }
-  pointCylinder(builder, x, z, 97, 108, 1.6, L, dens, 14);
-  // antenna needle — the skyline signature
-  pointCylinder(builder, x, z, 108, 168, 0.28, L, dens, 7);
-  builder.line(x, 168, z, x, 178, z, 0.35 / dens, L);
-  return { x, y: 178, z, name: "CN Tower", h: 178 };
+
+  // —— MAIN SKYPOD (the silhouette giveaway) ——
+  // stacked discs: wide saucer mid-height on tower
+  const podY0 = 98;
+  const podY1 = 112;
+  const podLayers = [
+    { y: podY0, r: 4.2 },
+    { y: podY0 + 2.2, r: 7.8 },
+    { y: podY0 + 4.5, r: 8.6 }, // widest ring
+    { y: podY0 + 6.8, r: 7.4 },
+    { y: podY0 + 9.0, r: 5.2 },
+    { y: podY1, r: 3.4 },
+  ];
+  for (const layer of podLayers) {
+    for (let r = 1.2; r <= layer.r; r += 0.38 / d) {
+      const n = Math.max(16, Math.round(14 + r * 7 * d));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        builder.push(x + Math.cos(a) * r, layer.y, z + Math.sin(a) * r, L);
+      }
+    }
+    // rim outline (extra bright edge)
+    const rim = Math.max(24, Math.round(28 * d));
+    for (let k = 0; k < rim; k++) {
+      const a = (k / rim) * Math.PI * 2;
+      builder.push(x + Math.cos(a) * layer.r, layer.y, z + Math.sin(a) * layer.r, L);
+    }
+  }
+  // vertical ribs on pod (reads as volume)
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    builder.line(
+      x + Math.cos(a) * 7.5,
+      podY0 + 2,
+      z + Math.sin(a) * 7.5,
+      x + Math.cos(a) * 4.5,
+      podY1,
+      z + Math.sin(a) * 4.5,
+      0.35 / d,
+      L
+    );
+  }
+
+  // upper decks + antenna needle
+  pointCylinder(builder, x, z, 112, 124, 1.35, L, dens, 12);
+  pointCylinder(builder, x, z, 124, 132, 0.85, L, dens, 10);
+  // long thin mast
+  const tip = 188;
+  const mastRows = Math.round(70 * d);
+  for (let i = 0; i <= mastRows; i++) {
+    const u = i / mastRows;
+    const y = 132 + (tip - 132) * u;
+    const r = 0.38 - u * 0.18;
+    const n = Math.max(6, Math.round(8 * d));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      builder.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r, L);
+    }
+  }
+  builder.line(x, tip, z, x, tip + 8, z, 0.25 / d, L);
+  return { x, y: tip + 8, z, name: "CN Tower", h: tip + 8 };
 }
 
 function addRogersDome(builder, dens, x = -36, z = 18) {
@@ -561,7 +632,7 @@ async function buildCityPoints(city, mobile) {
   const exclude =
     city === "toronto"
       ? [
-          [-18, 8, 16],
+          [-18, 8, 22],
           [10, -14, 14],
           [-36, 18, 16],
           [-4, -30, 18],
@@ -635,43 +706,43 @@ function cityShots(city) {
   if (city === "hongkong") {
     return [
       {
-        // street / harbour approach — IFC + BoC readable
-        pos: new THREE.Vector3(48, 18, 78),
-        look: new THREE.Vector3(-4, 42, -6),
-        fov: 40,
+        // establishing harbour view — full IFC / BoC / ICC silhouette
+        pos: new THREE.Vector3(115, 52, 165),
+        look: new THREE.Vector3(0, 55, -8),
+        fov: 48,
       },
       {
-        // side orbit through Central canyon
-        pos: new THREE.Vector3(-62, 36, 28),
-        look: new THREE.Vector3(8, 48, -8),
-        fov: 38,
+        // mid orbit past Central towers
+        pos: new THREE.Vector3(-130, 68, 95),
+        look: new THREE.Vector3(6, 50, -6),
+        fov: 46,
       },
       {
         // high isometric over harbour + ridge
-        pos: new THREE.Vector3(28, 118, 96),
-        look: new THREE.Vector3(0, 20, -10),
-        fov: 42,
+        pos: new THREE.Vector3(55, 195, 175),
+        look: new THREE.Vector3(0, 18, -8),
+        fov: 48,
       },
     ];
   }
   return [
     {
-      // street three-quarter — CN Tower + Rogers + financial core
-      pos: new THREE.Vector3(42, 16, 72),
-      look: new THREE.Vector3(-8, 48, 0),
-      fov: 40,
+      // wide establishing — FULL CN Tower (legs → Skypod → antenna) in frame
+      pos: new THREE.Vector3(125, 58, 175),
+      look: new THREE.Vector3(-16, 78, 6),
+      fov: 48,
     },
     {
-      // mid orbit facing CN / FCP / TD
-      pos: new THREE.Vector3(-58, 34, 36),
-      look: new THREE.Vector3(4, 52, -8),
-      fov: 38,
+      // mid orbit facing CN / FCP / TD — still whole tower readable
+      pos: new THREE.Vector3(-125, 72, 110),
+      look: new THREE.Vector3(-8, 70, 2),
+      fov: 46,
     },
     {
       // high isometric over Lake Ontario edge
-      pos: new THREE.Vector3(22, 112, 92),
-      look: new THREE.Vector3(-6, 18, -4),
-      fov: 42,
+      pos: new THREE.Vector3(45, 195, 170),
+      look: new THREE.Vector3(-10, 22, 0),
+      fov: 48,
     },
   ];
 }
