@@ -260,7 +260,7 @@ function createPointMaterial(theme) {
           isLandmark ? 0.95 :
           isFabric ? 0.42 :
           isWindow ? 0.22 + 0.1 * sin(uTime * 1.2 + aRand * 28.0) :
-          isGround ? 0.16 :
+          isGround ? 0.26 :
           isWater ? 0.13 + 0.06 * sin(uTime * 2.0 + aRand * 40.0) :
           isHorizon ? 0.12 : 0.35;
 
@@ -693,7 +693,8 @@ async function buildCityPoints(city, mobile) {
   const FIT = 0.55;
   const MAX_R = 95;
 
-  builder.groundGrid(110, mobile ? 12 : 10);
+  // denser street grid near camera so ground reads as part of the view
+  builder.groundGrid(120, mobile ? 10 : 7);
   if (city === "toronto") {
     builder.waterPlane(48, 110, 200, dens); // Lake Ontario south
   } else {
@@ -817,43 +818,44 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
-  // Slight pull-back so landmark tips (CN / IFC / BoC / ICC) stay fully in frame
+  // Full landmark height + street/ground in frame (base→tip, not cropped)
   if (city === "hongkong") {
     return [
       {
-        // IFC + BoC + ICC crowns visible base→tip
-        pos: new THREE.Vector3(118, 58, 162),
-        look: new THREE.Vector3(6, 78, 6),
+        // harbour three-quarter: street + IFC/BoC/ICC full height
+        pos: new THREE.Vector3(128, 48, 178),
+        look: new THREE.Vector3(6, 62, 8),
+        fov: 52,
+      },
+      {
+        pos: new THREE.Vector3(-132, 52, 122),
+        look: new THREE.Vector3(10, 58, 6),
         fov: 50,
       },
       {
-        pos: new THREE.Vector3(-122, 62, 112),
-        look: new THREE.Vector3(10, 72, 4),
-        fov: 48,
-      },
-      {
-        pos: new THREE.Vector3(48, 155, 150),
-        look: new THREE.Vector3(2, 18, 4),
-        fov: 50,
+        // aerial still shows street grid under towers
+        pos: new THREE.Vector3(52, 148, 158),
+        look: new THREE.Vector3(4, 8, 6),
+        fov: 52,
       },
     ];
   }
   return [
     {
-      // CN Tower legs → Skypod → antenna fully framed
-      pos: new THREE.Vector3(118, 58, 168),
-      look: new THREE.Vector3(-16, 88, 8),
+      // street + CN Tower full (legs on ground → antenna tip)
+      pos: new THREE.Vector3(128, 46, 182),
+      look: new THREE.Vector3(-14, 68, 10),
+      fov: 52,
+    },
+    {
+      pos: new THREE.Vector3(-132, 50, 122),
+      look: new THREE.Vector3(-6, 62, 6),
       fov: 50,
     },
     {
-      pos: new THREE.Vector3(-122, 60, 112),
-      look: new THREE.Vector3(-8, 78, 4),
-      fov: 48,
-    },
-    {
-      pos: new THREE.Vector3(42, 158, 148),
-      look: new THREE.Vector3(-6, 16, 2),
-      fov: 50,
+      pos: new THREE.Vector3(46, 150, 156),
+      look: new THREE.Vector3(-4, 6, 6),
+      fov: 52,
     },
   ];
 }
