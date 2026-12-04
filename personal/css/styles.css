@@ -204,12 +204,30 @@ ol {
   background-size: auto, 26px 26px;
 }
 .scene-vignette {
+  /* Option B: dim city behind left text column only; keep skyline bright on the right */
   background:
+    linear-gradient(
+      90deg,
+      #050506f2 0%,
+      #050506d6 18%,
+      #05050699 32%,
+      #05050640 46%,
+      transparent 58%
+    ),
     linear-gradient(#050506b3, transparent 18%),
     linear-gradient(transparent 58%, #050506e6),
-    radial-gradient(130% 100% at 55% 45%, transparent 50%, #05050699 100%);
+    radial-gradient(130% 100% at 62% 45%, transparent 48%, #05050699 100%);
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .scene-vignette {
+    background:
+      linear-gradient(#050506cc, transparent 22%),
+      linear-gradient(transparent 55%, #050506f0),
+      linear-gradient(180deg, #05050688 0%, transparent 35%, transparent 65%, #050506cc 100%);
+  }
 }
 
 .scene-meta {
@@ -293,6 +311,14 @@ ol {
   left: -11px;
   transition: width 0.35s var(--ease-out), height 0.35s var(--ease-out), top 0.35s var(--ease-out), left 0.35s var(--ease-out), border-color 0.25s, background 0.25s;
 }
+.reticle[data-state="idle"] .reticle-ring {
+  width: 14px;
+  height: 14px;
+  top: -7px;
+  left: -7px;
+  border-color: #ffffff55;
+  background: transparent;
+}
 .reticle[data-state="building"] .reticle-ring {
   background: #fff;
   border-color: transparent;
@@ -304,16 +330,19 @@ ol {
 .reticle-tag {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: #ffffffd1;
-  border: 1px solid var(--line);
-  backdrop-filter: blur(6px);
-  background: #0505069e;
+  color: #fff;
+  border: 1px solid #ffffff22;
+  backdrop-filter: blur(8px);
+  background: #050506e6;
   border-radius: 4px;
-  padding: 3px 8px;
+  padding: 4px 9px;
   font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   position: absolute;
   top: 12px;
   left: 18px;
+  box-shadow: 0 8px 24px #000a;
 }
 .reticle-tag:empty { display: none; }
 @media (hover: none), (pointer: coarse) {

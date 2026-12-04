@@ -8,8 +8,8 @@ import * as THREE from "three";
 const THEMES = {
   toronto: {
     clear: 0x050506,
-    fogNear: 90,
-    fogFar: 480,
+    fogNear: 110,
+    fogFar: 560,
     // Ethan-like near-white structure; cool signal only as sparse accent
     base: new THREE.Color(0xe6e8ec),
     signal: new THREE.Color(0xff5c21),
@@ -19,8 +19,8 @@ const THEMES = {
   },
   hongkong: {
     clear: 0x050506,
-    fogNear: 90,
-    fogFar: 480,
+    fogNear: 110,
+    fogFar: 560,
     base: new THREE.Color(0xe8e4de),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
@@ -50,12 +50,13 @@ class PointBuilder {
   }
 
   push(x, y, z, type = 0) {
+    if (![x, y, z].every(Number.isFinite)) return;
     this.positions.push(x, y, z);
     this.types.push(type);
     this.rands.push(Math.random());
     // downtown rises first
     const d = Math.hypot(x, z);
-    this.delays.push(Math.min(0.85, d / 140));
+    this.delays.push(Math.min(0.85, Number.isFinite(d) ? d / 140 : 0));
   }
 
   line(x0, y0, z0, x1, y1, z1, spacing, type) {
@@ -167,6 +168,11 @@ class PointBuilder {
     geo.setAttribute("aType", new THREE.Float32BufferAttribute(this.types, 1));
     geo.setAttribute("aRand", new THREE.Float32BufferAttribute(this.rands, 1));
     geo.setAttribute("aDelay", new THREE.Float32BufferAttribute(this.delays, 1));
+    geo.computeBoundingSphere();
+    if (geo.boundingSphere && !Number.isFinite(geo.boundingSphere.radius)) {
+      geo.boundingSphere.center.set(0, 40, 0);
+      geo.boundingSphere.radius = 250;
+    }
     return geo;
   }
 }
@@ -502,6 +508,8 @@ function addTDCentre(builder, dens) {
       { windows: true, scatter: 0.12, landmark: true }
     );
   });
+  const [x, z, h] = towers[0];
+  return { x, y: h * 0.7, z, name: "TD Centre", h };
 }
 
 function addIFC(builder, dens) {
@@ -672,6 +680,7 @@ function addCityHall(builder, dens, x = 32, z = -6) {
     const r = Math.random() * 5;
     builder.push(x + Math.cos(a) * r, 2 + Math.random() * 1.5, z + 3 + Math.sin(a) * r, L);
   }
+  return { x, y: 22, z, name: "City Hall", h: 28 };
 }
 
 async function buildCityPoints(city, mobile) {
@@ -696,19 +705,21 @@ async function buildCityPoints(city, mobile) {
 
   // --- Hand-built icons first (readable silhouettes) ---
   let beacons = [];
+  let hoverTargets = [];
   if (city === "toronto") {
-    beacons.push(addCNTower(builder, dens));
-    beacons.push(addFirstCanadianPlace(builder, dens));
-    addRogersDome(builder, dens);
-    addTDCentre(builder, dens);
-    addCityHall(builder, dens);
-    beacons.push({ x: -4, y: 80, z: -28, name: "TD Centre", h: 78 });
+    const cn = addCNTower(builder, dens);
+    const fcp = addFirstCanadianPlace(builder, dens);
+    const rogers = addRogersDome(builder, dens);
+    const td = addTDCentre(builder, dens);
+    const hall = addCityHall(builder, dens);
+    hoverTargets = [cn, fcp, rogers, td, hall];
+    beacons = [cn, fcp, td];
   } else {
     const ifc = addIFC(builder, dens);
     const boc = addBankOfChina(builder, dens);
     const icc = addICC(builder, dens);
-    // prefer most recognizable trio for HUD beacons
-    beacons.push(ifc[0], boc, icc);
+    hoverTargets = [ifc[0], ifc[1], boc, icc];
+    beacons = [ifc[0], boc, icc];
   }
 
   // Clear exclusion zones around icons so OSM doesn't blur them
@@ -767,7 +778,16 @@ async function buildCityPoints(city, mobile) {
   }
 
   beacons = beacons.slice(0, 3);
-  return { geometry: builder.toGeometry(), beacons, count: builder.types.length };
+  // mid-height anchors + hit radii for mouse hover (Ethan-style name tooltip)
+  hoverTargets = hoverTargets.map((t) => ({
+    x: t.x,
+    y: Math.max(8, (t.h || t.y) * 0.55),
+    z: t.z,
+    name: t.name,
+    h: t.h || t.y,
+    hitPx: Math.min(110, Math.max(48, (t.h || 40) * 0.35)),
+  }));
+  return { geometry: builder.toGeometry(), beacons, hoverTargets, count: builder.types.length };
 }
 
 function lerp(a, b, t) {
@@ -802,10 +822,10 @@ function cityShots(city) {
         fov: 48,
       },
       {
-        // high isometric over harbour + Kowloon ICC + Island ridge
-        pos: new THREE.Vector3(50, 205, 185),
-        look: new THREE.Vector3(2, 22, 2),
-        fov: 50,
+        // LAST ONLY — high-angle bird's-eye like Ethan contact shot
+        pos: new THREE.Vector3(72, 268, 155),
+        look: new THREE.Vector3(4, 8, 6),
+        fov: 46,
       },
     ];
   }
@@ -823,10 +843,10 @@ function cityShots(city) {
       fov: 46,
     },
     {
-      // high isometric over Lake Ontario edge
-      pos: new THREE.Vector3(45, 195, 170),
-      look: new THREE.Vector3(-10, 22, 0),
-      fov: 48,
+      // LAST ONLY — high-angle isometric over downtown + lake
+      pos: new THREE.Vector3(68, 275, 148),
+      look: new THREE.Vector3(-8, 6, 4),
+      fov: 46,
     },
   ];
 }
@@ -865,9 +885,13 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   let currentCity = city;
   let pointer = { x: 0, y: 0, active: false };
   let beaconAnchors = [];
+  let hoverLandmarks = []; // { pos, name, h, hitPx }
+  let hoveredLandmark = null;
   let intro = reducedMotion ? 1 : 0;
   let points = null;
   let material = null;
+  let shots = cityShots(city);
+  let smoothShot = 0;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -881,7 +905,7 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 800);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 1200);
   const cityRoot = new THREE.Group();
   scene.add(cityRoot);
 
@@ -898,7 +922,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     renderer.setClearColor(theme.clear, 1);
 
     while (cityRoot.children.length) {
-      const c = cityRoot.children.pop();
+      const c = cityRoot.children[0];
+      cityRoot.remove(c);
       c.geometry?.dispose?.();
       c.material?.dispose?.();
     }
@@ -910,6 +935,15 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
 
     const built = await buildCityPoints(nextCity, mobile);
     beaconAnchors = built.beacons.map((b) => new THREE.Vector3(b.x, b.y, b.z));
+    hoverLandmarks = (built.hoverTargets || []).map((t) => ({
+      pos: new THREE.Vector3(t.x, t.y, t.z),
+      name: t.name,
+      h: t.h,
+      hitPx: t.hitPx,
+      base: new THREE.Vector3(t.x, 0, t.z),
+      tip: new THREE.Vector3(t.x, t.h, t.z),
+    }));
+    hoveredLandmark = null;
 
     built.beacons.forEach((b, i) => {
       const el = root.querySelectorAll("[data-beacon-text]")[i];
@@ -931,7 +965,7 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   }
 
   const boot = rebuildCity(city).catch((err) => {
-    console.warn(err);
+    console.warn("City rebuild failed:", err?.message || String(err), err);
     root.dataset.fallback = "true";
   });
 
@@ -967,10 +1001,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     if (e.target.closest?.("[data-project-row]")) activeProject = -1;
   });
 
-  let smoothShot = 0;
   let raf = 0;
   const clock = new THREE.Clock();
-  let shots = cityShots(city);
 
   function updateCamera(shotT) {
     const i0 = Math.min(1, Math.floor(shotT));
@@ -996,7 +1028,31 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     root.dataset.shot = String(Math.round(shotT));
   }
 
+  function pickLandmarkAtPointer() {
+    if (!pointer.active || !hoverLandmarks.length) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const lm of hoverLandmarks) {
+      // sample base / mid / tip so tall towers stay pickable
+      const samples = [lm.base, lm.pos, lm.tip];
+      for (const s of samples) {
+        _v.copy(s).project(camera);
+        if (_v.z > 1) continue;
+        const sx = (_v.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-_v.y * 0.5 + 0.5) * window.innerHeight;
+        const d = Math.hypot(sx - pointer.x, sy - pointer.y);
+        const thresh = lm.hitPx;
+        if (d < thresh && d < bestDist) {
+          bestDist = d;
+          best = lm;
+        }
+      }
+    }
+    return best;
+  }
+
   function updateBeacons() {
+    const hoverName = hoveredLandmark?.name || null;
     beacons.forEach((el, i) => {
       const anchor = beaconAnchors[i];
       if (!anchor) {
@@ -1008,32 +1064,50 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
       const x = (_v.x * 0.5 + 0.5) * window.innerWidth;
       const y = (-_v.y * 0.5 + 0.5) * window.innerHeight;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      const on = activeProject === i;
+      const label = el.querySelector("[data-beacon-text]")?.textContent || "";
+      const on = activeProject === i || (hoverName && label === hoverName);
       el.dataset.active = on ? "true" : "false";
-      el.style.opacity = visible ? (on ? "1" : "0.55") : "0";
-      if (material && on) {
-        material.uniforms.uHover.value.set(anchor.x, anchor.z, 14, anchor.y);
+      // Ethan-like: labels appear on hover / project focus, not always on
+      el.style.opacity = visible && on ? "1" : "0";
+      if (material && activeProject === i) {
+        material.uniforms.uHover.value.set(anchor.x, anchor.z, 16, anchor.y);
         material.uniforms.uHoverAmt.value = 1;
       }
     });
-    if (material && activeProject < 0) material.uniforms.uHoverAmt.value *= 0.9;
     projectRows().forEach((row, i) => row.classList.toggle("is-scene-active", activeProject === i));
   }
 
   function updateReticle() {
     if (!reticle || !pointer.active || mobile) {
       if (reticle) reticle.style.opacity = "0";
+      hoveredLandmark = null;
+      if (material && activeProject < 0) material.uniforms.uHoverAmt.value *= 0.88;
       return;
     }
     reticle.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0)`;
-    reticle.dataset.state = "building";
-    reticle.style.opacity = "0.55";
-    if (reticleTag) reticleTag.textContent = currentCity === "hongkong" ? "Hong Kong" : "Toronto";
+    hoveredLandmark = pickLandmarkAtPointer();
+
+    if (hoveredLandmark) {
+      reticle.dataset.state = "building";
+      reticle.style.opacity = "1";
+      if (reticleTag) reticleTag.textContent = hoveredLandmark.name;
+      if (material) {
+        const p = hoveredLandmark.pos;
+        material.uniforms.uHover.value.set(p.x, p.z, Math.max(12, hoveredLandmark.h * 0.12), hoveredLandmark.h);
+        material.uniforms.uHoverAmt.value = 1;
+      }
+    } else {
+      reticle.dataset.state = "idle";
+      reticle.style.opacity = "0.35";
+      if (reticleTag) reticleTag.textContent = "";
+      if (material && activeProject < 0) material.uniforms.uHoverAmt.value *= 0.88;
+    }
+
     if (material) {
       const ndcX = (pointer.x / window.innerWidth) * 2 - 1;
       const ndcY = -(pointer.y / window.innerHeight) * 2 + 1;
       material.uniforms.uPointer.value.set(ndcX, ndcY);
-      material.uniforms.uGlow.value = 0.85;
+      material.uniforms.uGlow.value = hoveredLandmark ? 0.55 : 0.25;
     }
   }
 
@@ -1065,6 +1139,18 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     setCity(next) {
       return rebuildCity(next);
     },
+    /** Screen-space landmark hits for QA / browse simulation */
+    getHoverDebug() {
+      return hoverLandmarks.map((lm) => {
+        _v.copy(lm.pos).project(camera);
+        return {
+          name: lm.name,
+          x: (_v.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-_v.y * 0.5 + 0.5) * window.innerHeight,
+          behind: _v.z > 1,
+        };
+      });
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -1072,7 +1158,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerleave", onPointerLeave);
       while (cityRoot.children.length) {
-        const c = cityRoot.children.pop();
+        const c = cityRoot.children[0];
+        cityRoot.remove(c);
         c.geometry?.dispose?.();
         c.material?.dispose?.();
       }

@@ -90,26 +90,17 @@ Earliest wrong deliveries (Unsplash photo backgrounds, random pixel boxes with n
 
 ---
 
-## 5. Not yet applied (next code pass)
+## 5. Applied UX pass (`?v=ux3`)
 
-Still open after your answers + browse compare:
+| Item | Status |
+|------|--------|
+| Hover landmark names (TO + HK) | Done — reticle tooltip; Puppeteer **9/9** names matched |
+| Last camera high-angle only | Done — contact shot index `2`, higher bird’s-eye |
+| Dim city behind text (B) | Done — left gradient on `.scene-vignette` |
 
-1. **Hover landmark names** — reticle tag shows CN Tower / BoC / ICC etc. when pointer is near (not city name only; not only project-row beacons)
-2. **Last shot only** — raise contact camera to Ethan-like high isometric
-3. **Option B** — left-side (text) city dim / fade so wireframe does not wash out headlines
+Also fixed TDZ bug: `shots` used before init (broke first Toronto boot).
 
-### Browse simulation findings (Puppeteer + Chrome, 2026-12-04)
-
-Screenshots: `/tmp/site-compare/ours-*.png` (+ Ethan snaps when that leg finishes).
-
-| Check | Result |
-|-------|--------|
-| Hero Toronto / HK | Captured (`ours-00`, `ours-05`) |
-| Hover mid-screen | Reticle tag = **"Toronto"** — **not** a landmark name (gap vs Ethan) |
-| About / Work / Contact scroll | Captured; contact `dataset.shot = 2` |
-| City switch + Projects | Worked (`ours-07-projects`) |
-
-Confirms remaining work: hover landmark names, last-shot high angle polish, text-side city dim (B).
+Verify screenshots: `/tmp/site-compare/final-*.png`
 
 ---
 

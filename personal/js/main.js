@@ -1,4 +1,4 @@
-import { createEngine } from "./city.js?v=hk1";
+import { createEngine } from "./city.js?v=ux3";
 
 const STORAGE_KEY = "jackchan-city";
 const VALID = new Set(["toronto", "hongkong"]);
@@ -148,6 +148,7 @@ async function bootCity(city) {
       mobile,
       city,
     });
+    window.__jackEngine = engine;
   } catch (err) {
     console.warn("City scene failed", err);
     sceneRoot.dataset.fallback = "true";
