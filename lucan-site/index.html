@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#050506" />
+  <meta name="color-scheme" content="dark" />
+  <title>Whalen Corners · Lucan Biddulph</title>
+  <meta name="description" content="35489 Mitchell Line, Lucan Biddulph — a point-cloud walk of Whalen Corners and the Donnelly country landmarks nearby." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=lucan1" />
+</head>
+<body>
+  <header class="site-header" data-home="true" data-scrolled="false">
+    <nav class="site-nav">
+      <a class="site-mark" href="#index">Whalen Corners</a>
+      <div class="site-links">
+        <a aria-current="page" href="#index">Index</a>
+        <a href="#place">Place</a>
+        <a href="#landmarks">Landmarks</a>
+        <a href="../jack-site/" rel="noopener">Jack Chan</a>
+      </div>
+      <div class="city-switch" role="group" aria-label="Scene focus">
+        <button type="button" class="city-chip" aria-pressed="true" disabled>
+          <span class="city-chip__host">mitchell</span><span class="city-chip__dot">.</span><span class="city-chip__domain">line</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <div class="scene" aria-hidden="true">
+    <canvas class="scene-canvas"></canvas>
+    <div class="scene-vignette"></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner" data-beacon-text>Whalen Corners</div></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner" data-beacon-text>Donnelly Homestead</div></div>
+    <div class="beacon-label" data-beacon-label="true"><div class="beacon-label-inner" data-beacon-text>St Patrick’s</div></div>
+    <div class="reticle" data-reticle="true">
+      <div class="reticle-ring"></div>
+      <div class="reticle-tag" data-reticle-tag="true"></div>
+    </div>
+    <div class="scene-meta">
+      <span data-city-nameplate>WHALEN CORNERS</span>
+      <span data-city-coords>43.2622°N 81.3614°W</span>
+    </div>
+  </div>
+
+  <div class="hud" data-section="0">
+    <nav class="hud-rail" aria-label="Sections">
+      <button type="button" data-active="true" aria-current="true" aria-label="Intro">
+        <span class="hud-rail-name">Intro</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="Place">
+        <span class="hud-rail-name">Place</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="Landmarks">
+        <span class="hud-rail-name">Landmarks</span><span class="hud-rail-tick"></span>
+      </button>
+      <button type="button" data-active="false" aria-label="Contact">
+        <span class="hud-rail-name">Contact</span><span class="hud-rail-tick"></span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="relative z-10">
+    <section data-scene="true" id="index" class="relative min-h-[100svh] flex flex-col justify-end px-5 md:px-10 pb-24 md:pb-40">
+      <h1 class="hero-title">
+        <span class="hero-line"><span style="--d:200ms">Whalen</span></span>
+        <span class="hero-line"><span style="--d:320ms">Corners</span></span>
+      </h1>
+      <div class="mt-7 md:mt-9">
+        <div class="hero-in" style="--d:600ms">
+          <p class="hero-sub">35489 Mitchell Line — Lucan Biddulph, Ontario.</p>
+          <p class="hero-proof">Concession roads, farm lots, and the Donnelly country south of here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section data-scene="true" id="place" class="relative min-h-[130svh] flex items-center px-5 md:px-10 py-32">
+      <div class="panel max-w-[35rem]" data-reveal="true">
+        <p class="section-label">Place</p>
+        <h2 class="statement">A crossroads on the Mitchell Line, between Lucan and Granton.</h2>
+        <div class="mt-6 space-y-4 body-copy">
+          <p>
+            Whalen Corners sits in Lucan Biddulph township — Middlesex County farmland laid out on the old
+            concession grid. Mitchell Line (County Road 7) runs east–west past the mailbox at 35489;
+            north–south sideroads stitch farmsteads into the same quiet lattice you can still read from the air.
+          </p>
+          <p>
+            A few kilometres south, Lucan holds the Donnelly story: the museum on Main Street, St Patrick’s
+            Church, and the homestead where the Vigilance Committee ride still echoes in local memory.
+            Granton lies east along the same line of fields.
+          </p>
+        </div>
+        <dl class="stats">
+          <div><dt>Township</dt><dd>Lucan&nbsp;B.</dd></div>
+          <div><dt>County</dt><dd>Middlesex</dd></div>
+          <div><dt>Postal</dt><dd>N0M&nbsp;2J0</dd></div>
+        </dl>
+        <div class="press">
+          <p class="press-label">Nearby places</p>
+          <ul>
+            <li>Lucan</li>
+            <li>Granton</li>
+            <li>Clandeboye</li>
+            <li>Biddulph</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section data-scene="true" id="landmarks" class="relative min-h-[130svh] flex items-center px-5 md:px-10 py-32">
+      <div class="panel w-full max-w-[38rem] md:ml-auto md:mr-8" data-reveal="true">
+        <p class="section-label">Landmarks nearby</p>
+        <ol class="project-list">
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="0">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">Whalen Corners</span>
+                  <span class="project-link">Origin</span>
+                </span>
+                <span class="project-desc">35489 Mitchell Line — the scene origin. Crossroads farmstead on the concession grid between Lucan and Granton.</span>
+                <span class="project-meta">
+                  <span>43.2622°N · 81.3614°W</span>
+                  <span class="project-stats">~0 km</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="1">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">Donnelly Homestead</span>
+                  <span class="project-link">Roman Line</span>
+                </span>
+                <span class="project-desc">Historic farm site of the Donnelly family — the dark heart of Biddulph’s 1880 vigilante story, a few kilometres south of Mitchell Line.</span>
+                <span class="project-meta">
+                  <span>Heritage site</span>
+                  <span class="project-stats">~3.5 km S</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="2">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">St Patrick’s Church</span>
+                  <span class="project-link">Lucan</span>
+                </span>
+                <span class="project-desc">Parish church in Lucan — tied to the Irish settlement of Biddulph and the Donnelly narrative that still draws visitors.</span>
+                <span class="project-meta">
+                  <span>Lucan village</span>
+                  <span class="project-stats">~10 km S</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="3">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">Donnelly Museum</span>
+                  <span class="project-link">Main St</span>
+                </span>
+                <span class="project-desc">Lucan Area Heritage &amp; Donnelly Museum — exhibits on the family, the raid, and township life along the concession roads.</span>
+                <span class="project-meta">
+                  <span>Lucan</span>
+                  <span class="project-stats">~9 km SW</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="4">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">Lucan Arena</span>
+                  <span class="project-link">Memorial Centre</span>
+                </span>
+                <span class="project-desc">Community Memorial Centre — rink and hall at the west edge of the village, a local gathering landmark.</span>
+                <span class="project-meta">
+                  <span>Lucan</span>
+                  <span class="project-stats">~9 km SW</span>
+                </span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <div class="project-row group" data-project-row="true" data-project-index="5">
+              <span class="project-body">
+                <span class="project-head">
+                  <span class="project-name">Granton</span>
+                  <span class="project-link">East</span>
+                </span>
+                <span class="project-desc">Hamlet east along the Mitchell Line corridor — grain elevators and farm service at the edge of the same grid.</span>
+                <span class="project-meta">
+                  <span>Hamlet</span>
+                  <span class="project-stats">~7 km E</span>
+                </span>
+              </span>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section data-scene="true" id="contact" class="relative min-h-[130svh] flex flex-col justify-end px-5 md:px-10 pb-24 md:pb-32">
+      <div data-reveal="true">
+        <p class="section-label">Visit</p>
+        <h2 class="contact-title">Out on the<br />Mitchell Line?</h2>
+        <p class="contact-sub">Whalen Corners is rural Middlesex — concession roads, farm drives, and Lucan’s heritage stops a short drive south.</p>
+        <a href="https://www.openstreetmap.org/?mlat=43.26225&amp;mlon=-81.36136#map=14/43.26225/-81.36136" target="_blank" rel="noopener noreferrer" class="email-link group">
+          Open in OpenStreetMap
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" class="email-arrow" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
+        <ul class="social">
+          <li><a href="../jack-site/">Jack Chan site</a></li>
+          <li><a href="https://ckc.github.io" target="_blank" rel="noopener noreferrer">Blog</a></li>
+          <li><a href="https://github.com/ckc" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <p class="colophon">© <span id="year"></span> · 35489 Mitchell Line · Lucan Biddulph · N0M 2J0</p>
+      </div>
+    </section>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js?v=lucan1"></script>
+</body>
+</html>

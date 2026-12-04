@@ -1,0 +1,8 @@
+services:
+  site:
+    build: .
+    image: lucan-whalen-site:latest
+    container_name: lucan-whalen-site
+    ports:
+      - "8081:80"
+    restart: unless-stopped
