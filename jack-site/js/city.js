@@ -821,37 +821,38 @@ function cityShots(city) {
   if (city === "hongkong") {
     return [
       {
-        pos: new THREE.Vector3(55, 28, 78),
-        look: new THREE.Vector3(10, 55, -5),
-        fov: 92,
+        pos: new THREE.Vector3(32, 20, 52),
+        look: new THREE.Vector3(12, 65, -20),
+        fov: 100,
       },
       {
-        pos: new THREE.Vector3(-70, 38, 60),
-        look: new THREE.Vector3(15, 50, 0),
+        pos: new THREE.Vector3(-52, 34, 45),
+        look: new THREE.Vector3(18, 55, -5),
+        fov: 95,
+      },
+      {
+        pos: new THREE.Vector3(22, 170, 100),
+        look: new THREE.Vector3(5, 8, 8),
         fov: 88,
-      },
-      {
-        pos: new THREE.Vector3(30, 175, 120),
-        look: new THREE.Vector3(5, 10, 5),
-        fov: 85,
       },
     ];
   }
   return [
     {
-      pos: new THREE.Vector3(50, 26, 72),
-      look: new THREE.Vector3(-5, 52, -8),
-      fov: 92,
+      // in-city street — towers fill the entire frame L/R like Ethan hero
+      pos: new THREE.Vector3(28, 18, 48),
+      look: new THREE.Vector3(-8, 70, -25),
+      fov: 100,
     },
     {
-      pos: new THREE.Vector3(-65, 36, 55),
-      look: new THREE.Vector3(5, 48, 0),
+      pos: new THREE.Vector3(-48, 32, 42),
+      look: new THREE.Vector3(10, 55, -10),
+      fov: 95,
+    },
+    {
+      pos: new THREE.Vector3(20, 165, 95),
+      look: new THREE.Vector3(-2, 5, 8),
       fov: 88,
-    },
-    {
-      pos: new THREE.Vector3(25, 180, 115),
-      look: new THREE.Vector3(-2, 8, 5),
-      fov: 85,
     },
   ];
 }
