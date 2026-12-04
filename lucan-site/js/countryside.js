@@ -319,23 +319,154 @@ class PointBuilder {
     }
   }
 
-  /** Ontario concession grid — long E–W lines + N–S sideroads. */
-  concessionGrid(extent, majorStep, minorStep) {
+  /**
+   * Country road: dual tire tracks, dashed centre line, gravel shoulders,
+   * ditch dots, and fence posts along both sides.
+   */
+  countryRoad(x0, z0, x1, z1, { width = 2.4, dashed = true, fences = true, poles = false } = {}) {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz) || 0.001;
+    const ux = dx / len;
+    const uz = dz / len;
+    const px = -uz;
+    const pz = ux;
+    const half = width * 0.5;
+
+    // asphalt / gravel bed (dense ground points)
+    const bedStep = 0.55 / this.density;
+    for (let t = 0; t <= len; t += bedStep) {
+      const x = x0 + ux * t;
+      const z = z0 + uz * t;
+      this.push(x, 0.04, z, TYPE.ground);
+      this.push(x + px * half * 0.55, 0.04, z + pz * half * 0.55, TYPE.ground);
+      this.push(x - px * half * 0.55, 0.04, z - pz * half * 0.55, TYPE.ground);
+      // soft shoulder scatter
+      if (Math.random() > 0.55) {
+        this.push(x + px * (half + 0.4 + Math.random() * 0.6), 0.03, z + pz * (half + 0.4 + Math.random() * 0.6), TYPE.ground);
+        this.push(x - px * (half + 0.4 + Math.random() * 0.6), 0.03, z - pz * (half + 0.4 + Math.random() * 0.6), TYPE.ground);
+      }
+    }
+
+    // edge lines
+    this.line(x0 + px * half, 0.05, z0 + pz * half, x1 + px * half, 0.05, z1 + pz * half, 0.7, TYPE.ground);
+    this.line(x0 - px * half, 0.05, z0 - pz * half, x1 - px * half, 0.05, z1 - pz * half, 0.7, TYPE.ground);
+
+    // dashed centre line
+    if (dashed) {
+      for (let t = 0; t < len; t += 3.2) {
+        const a0 = Math.min(t, len);
+        const a1 = Math.min(t + 1.4, len);
+        this.line(x0 + ux * a0, 0.06, z0 + uz * a0, x0 + ux * a1, 0.06, z0 + uz * a1, 0.35, TYPE.window);
+      }
+    }
+
+    // drainage ditch (slightly off shoulder)
+    for (let t = 0; t <= len; t += 1.8 / this.density) {
+      const x = x0 + ux * t;
+      const z = z0 + uz * t;
+      this.push(x + px * (half + 1.4), 0.01, z + pz * (half + 1.4), TYPE.water);
+      this.push(x - px * (half + 1.4), 0.01, z - pz * (half + 1.4), TYPE.water);
+    }
+
+    // fence posts + wire along both sides
+    if (fences) {
+      const postStep = 4.5;
+      for (let t = 0; t <= len; t += postStep) {
+        const x = x0 + ux * t;
+        const z = z0 + uz * t;
+        for (const side of [1, -1]) {
+          const fx = x + px * side * (half + 2.2);
+          const fz = z + pz * side * (half + 2.2);
+          this.line(fx, 0, fz, fx, 1.35, fz, 0.35, TYPE.structure);
+          // top wire segment toward next post
+          if (t + postStep <= len + 0.01) {
+            const nx = x0 + ux * Math.min(t + postStep, len) + px * side * (half + 2.2);
+            const nz = z0 + uz * Math.min(t + postStep, len) + pz * side * (half + 2.2);
+            this.line(fx, 1.2, fz, nx, 1.2, nz, 0.9, TYPE.structure);
+          }
+        }
+      }
+    }
+
+    // hydro poles every ~18 units
+    if (poles) {
+      for (let t = 6; t < len; t += 18) {
+        const x = x0 + ux * t - px * (half + 3.2);
+        const z = z0 + uz * t - pz * (half + 3.2);
+        this.line(x, 0, z, x, 9.5, z, 0.4, TYPE.structure);
+        this.line(x - 1.4, 9.1, z, x + 1.4, 9.1, z, 0.35, TYPE.structure);
+      }
+    }
+  }
+
+  /** Soft S-curve country road through fields (not a city grid). */
+  windingRoad(pts, opts = {}) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      this.countryRoad(a[0], a[1], b[0], b[1], {
+        ...opts,
+        fences: opts.fences !== false && i % 2 === 0,
+        poles: opts.poles && i === 0,
+      });
+    }
+  }
+
+  /** Sparse concession skeleton — roads carry the structure, not a city grid. */
+  concessionRoads(extent, majorStep) {
+    // Major E–W concession roads
     for (let z = -extent; z <= extent; z += majorStep) {
-      this.line(-extent, 0.03, z, extent, 0.03, z, 1.4, TYPE.ground);
+      this.countryRoad(-extent, z, extent, z, {
+        width: Math.abs(z) < 3 ? 2.8 : 2.2,
+        dashed: true,
+        fences: true,
+        poles: Math.abs(z) < 3,
+      });
     }
-    for (let x = -extent; x <= extent; x += majorStep) {
-      this.line(x, 0.03, -extent, x, 0.03, extent, 1.4, TYPE.ground);
+    // Major N–S sideroads (fewer, wider spacing)
+    for (let x = -extent; x <= extent; x += majorStep * 1.5) {
+      this.countryRoad(x, -extent, x, extent, {
+        width: 2.0,
+        dashed: true,
+        fences: true,
+        poles: false,
+      });
     }
-    for (let z = -extent; z <= extent; z += minorStep) {
-      if (Math.abs(z % majorStep) < 0.01) continue;
-      this.line(-extent * 0.85, 0.02, z, extent * 0.85, 0.02, z, 2.2, TYPE.ground);
+  }
+
+  /** Crop rows / plow furrows inside a field parcel. */
+  cropRows(cx, cz, w, d, rows = 10, angle = 0) {
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    for (let r = 0; r < rows; r++) {
+      const o = (r / Math.max(1, rows - 1) - 0.5) * d;
+      const x0 = cx + (-w * 0.5) * ca - o * sa;
+      const z0 = cz + (-w * 0.5) * sa + o * ca;
+      const x1 = cx + (w * 0.5) * ca - o * sa;
+      const z1 = cz + (w * 0.5) * sa + o * ca;
+      this.line(x0, 0.05, z0, x1, 0.05, z1, 1.1, TYPE.ground);
     }
   }
 
   fieldDots(cx, cz, w, d, n) {
     for (let i = 0; i < n; i++) {
       this.push(cx + (Math.random() - 0.5) * w, 0.08 + Math.random() * 0.15, cz + (Math.random() - 0.5) * d, TYPE.ground);
+    }
+  }
+
+  /** Hedgerow / windbreak along a field edge. */
+  hedgerow(x0, z0, x1, z1, spacing = 2.8) {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz) || 0.001;
+    for (let t = 0; t <= len; t += spacing) {
+      const x = x0 + (dx * t) / len + (Math.random() - 0.5) * 0.4;
+      const z = z0 + (dz * t) / len + (Math.random() - 0.5) * 0.4;
+      const h = 3.5 + Math.random() * 4;
+      this.line(x, 0, z, x, h, z, 0.5, TYPE.tree);
+      this.push(x + 0.5, h * 0.7, z, TYPE.tree);
+      this.push(x - 0.4, h * 0.75, z + 0.3, TYPE.tree);
     }
   }
 
@@ -355,6 +486,11 @@ class PointBuilder {
     }
   }
 
+  /** Gravel lane from road to farmyard. */
+  driveway(x0, z0, x1, z1) {
+    this.countryRoad(x0, z0, x1, z1, { width: 1.4, dashed: false, fences: false, poles: false });
+  }
+
   farmstead(x, z, scale = 1) {
     const s = scale;
     const house = [
@@ -363,15 +499,25 @@ class PointBuilder {
       [x + 2.2 * s, z + 1.6 * s],
       [x - 2.2 * s, z + 1.6 * s],
     ];
-    this.building(house, 6 + Math.random() * 3, { windows: true, scatter: 0.1, landmark: false });
+    this.building(house, 5.5 + Math.random() * 2.5, { windows: true, scatter: 0.09, landmark: false });
     const barn = [
       [x + 5 * s, z - 2.5 * s],
       [x + 10 * s, z - 2.5 * s],
       [x + 10 * s, z + 2.5 * s],
       [x + 5 * s, z + 2.5 * s],
     ];
-    this.building(barn, 8 + Math.random() * 4, { windows: false, scatter: 0.08, landmark: false });
+    this.building(barn, 7 + Math.random() * 3.5, { windows: false, scatter: 0.07, landmark: false });
+    // machinery shed
+    const shed = [
+      [x - 6 * s, z + 3 * s],
+      [x - 2.5 * s, z + 3 * s],
+      [x - 2.5 * s, z + 5.5 * s],
+      [x - 6 * s, z + 5.5 * s],
+    ];
+    this.building(shed, 4.2, { windows: false, scatter: 0.05, landmark: false });
     this.treeCluster(x - 6 * s, z + 4 * s, 3 + Math.floor(Math.random() * 3), 4);
+    // yard fence ring
+    this.hedgerow(x - 8 * s, z - 6 * s, x + 12 * s, z - 6 * s, 3.5);
   }
 
   silo(x, z, h = 18) {
@@ -516,17 +662,18 @@ function createPointMaterial(theme) {
           isLandmark ? 0.98 :
           isFabric ? 0.5 :
           isWindow ? 0.28 + 0.1 * sin(uTime * 1.2 + aRand * 28.0) :
-          isGround ? 0.22 :
-          isTree ? 0.38 :
-          isWater ? 0.14 :
+          isGround ? 0.32 :
+          isTree ? 0.4 :
+          isWater ? 0.18 :
           isHorizon ? 0.1 : 0.4;
 
         vec3 col = uBase;
         if (isFabric) col = mix(uBase, vec3(0.76, 0.78, 0.82), 0.25);
         if (isWindow) col = mix(vec3(0.72, 0.74, 0.78), uSignal, 0.4 + 0.2 * aRand);
         if (isLandmark) col = mix(uBase, vec3(1.0), 0.55);
-        if (isGround) col = mix(uBase, vec3(0.55, 0.58, 0.5), 0.3);
-        if (isTree) col = mix(uBase, vec3(0.55, 0.65, 0.48), 0.35);
+        if (isGround) col = mix(uBase, vec3(0.62, 0.58, 0.42), 0.38); // gravel / tilled earth
+        if (isTree) col = mix(uBase, vec3(0.48, 0.62, 0.42), 0.4);
+        if (isWater) col = mix(uBase, vec3(0.4, 0.5, 0.42), 0.25); // ditch / wet shoulder
         col = mix(col, uSignal, clamp(glow * 0.75 + hover * 0.7, 0.0, 1.0));
 
         float gain = isLandmark ? 1.15 : mix(1.0, 1.35, smoothstep(80.0, 300.0, depth));
@@ -564,40 +711,75 @@ function buildCountryside(mobile = false) {
   const hoverTargets = [];
   const beacons = [];
 
-  // Concession fabric
-  builder.concessionGrid(130, 22, 11);
-  builder.horizon(200, mobile ? 80 : 140);
+  // Soft horizon — open farmland, not a skyline
+  builder.horizon(220, mobile ? 60 : 100);
 
-  // Field texture blocks
-  for (let i = 0; i < (mobile ? 28 : 48); i++) {
-    const fx = (Math.random() - 0.5) * 200;
-    const fz = (Math.random() - 0.35) * 180;
-    builder.fieldDots(fx, fz, 14 + Math.random() * 18, 10 + Math.random() * 14, Math.round(40 * dens));
+  // Concession country roads (Mitchell Line at z≈0 is the spine)
+  builder.concessionRoads(125, 28);
+
+  // Extra winding sideroad south toward Donnelly / Lucan country
+  builder.windingRoad(
+    [
+      [8, 2],
+      [4, 18],
+      [-6, 32],
+      [-14, 42],
+      [-18, 55],
+      [-20, 72],
+      [-28, 88],
+      [-36, 100],
+    ],
+    { width: 2.1, dashed: true, fences: true, poles: true }
+  );
+
+  // Field parcels with plow furrows + soft fill (reads as country, not city blocks)
+  const fieldCount = mobile ? 22 : 40;
+  for (let i = 0; i < fieldCount; i++) {
+    const fx = (Math.random() - 0.5) * 210;
+    const fz = (Math.random() - 0.3) * 190;
+    const fw = 16 + Math.random() * 22;
+    const fd = 12 + Math.random() * 18;
+    builder.cropRows(fx, fz, fw, fd, 7 + Math.floor(Math.random() * 6), (Math.random() > 0.5 ? 0 : Math.PI / 2) + (Math.random() - 0.5) * 0.15);
+    builder.fieldDots(fx, fz, fw * 0.9, fd * 0.9, Math.round(28 * dens));
+    if (Math.random() > 0.55) {
+      builder.hedgerow(fx - fw * 0.5, fz - fd * 0.5, fx + fw * 0.5, fz - fd * 0.5, 3.2);
+    }
   }
 
-  // Scattered farmsteads on the grid
+  // Sparse farmsteads — countryside spacing, not a dense fabric
   const farms = [
-    [18, -12], [-28, 14], [42, 28], [-48, -20], [22, 48], [-16, 62],
-    [55, -35], [-62, 40], [8, -40], [-38, 78], [70, 50], [-20, 100],
-    [35, 90], [-55, 110], [12, 30], [-70, -8],
+    [22, -14], [-32, 16], [48, 30], [-52, -18], [26, 52],
+    [58, -38], [-66, 38], [10, -44], [-42, 82], [74, 48],
+    [-24, 108], [38, 96],
   ];
   farms.forEach(([x, z], i) => {
-    if (mobile && i > 9) return;
-    builder.farmstead(x, z, 0.85 + Math.random() * 0.35);
+    if (mobile && i > 7) return;
+    builder.farmstead(x, z, 0.8 + Math.random() * 0.3);
+    // gravel lane out to nearest concession
+    const roadZ = Math.round(z / 28) * 28;
+    builder.driveway(x, z + 8, x, roadZ);
   });
 
-  // Tree lines along sideroads
-  for (let t = 0; t < (mobile ? 8 : 14); t++) {
-    const tx = (Math.random() - 0.5) * 160;
-    const tz = Math.random() * 140;
-    builder.treeCluster(tx, tz, 5 + Math.floor(Math.random() * 6), 8);
+  // Hedgerows / windbreaks along sideroads (not street trees)
+  for (let t = 0; t < (mobile ? 6 : 12); t++) {
+    const hx = (Math.random() - 0.5) * 160;
+    const hz = Math.random() * 130;
+    const len = 18 + Math.random() * 28;
+    if (Math.random() > 0.5) builder.hedgerow(hx, hz, hx + len, hz, 2.6);
+    else builder.hedgerow(hx, hz, hx, hz + len, 2.6);
+  }
+  // Woodlots in the corners of lots
+  for (let t = 0; t < (mobile ? 5 : 9); t++) {
+    builder.treeCluster((Math.random() - 0.5) * 170, Math.random() * 140, 8 + Math.floor(Math.random() * 8), 10);
   }
 
-  // —— Landmarks ——
+  // —— Landmarks (kept sparse; Lucan is a small village, not a city) ——
   const w = PLACES.whalen;
   builder.farmstead(w.x, w.z, 1.15);
   builder.silo(w.x + 12, w.z - 3, 20);
   builder.treeCluster(w.x - 8, w.z + 6, 6, 5);
+  builder.driveway(w.x, w.z + 10, w.x, 0);
+  builder.countryRoad(-80, 0, 90, 0, { width: 3.0, dashed: true, fences: true, poles: true }); // Mitchell Line emphasis
   hoverTargets.push({ x: w.x, y: w.h * 0.55, z: w.z, name: w.name, h: w.h, hitPx: 56 });
   beacons.push({ x: w.x, y: w.h + 4, z: w.z, name: w.name });
 
@@ -610,15 +792,18 @@ function buildCountryside(mobile = false) {
       [d.x + 3, d.z + 4],
       [d.x - 3, d.z + 4],
     ],
-    10,
-    { windows: true, scatter: 0.14, landmark: true }
+    9,
+    { windows: true, scatter: 0.12, landmark: true }
   );
   builder.treeCluster(d.x + 8, d.z, 8, 7);
+  builder.hedgerow(d.x - 14, d.z - 10, d.x + 16, d.z - 10, 2.8);
+  builder.driveway(d.x - 2, d.z - 12, d.x - 2, d.z - 4);
   hoverTargets.push({ x: d.x, y: d.h * 0.55, z: d.z, name: d.name, h: d.h, hitPx: 52 });
   beacons.push({ x: d.x, y: d.h + 4, z: d.z, name: d.name });
 
   const sp = PLACES.stPatrick;
   builder.steeple(sp.x, sp.z, 16);
+  builder.hedgerow(sp.x - 12, sp.z + 10, sp.x + 12, sp.z + 10, 3);
   hoverTargets.push({ x: sp.x, y: sp.h * 0.55, z: sp.z, name: sp.name, h: sp.h, hitPx: 58 });
   beacons.push({ x: sp.x, y: sp.h + 6, z: sp.z, name: sp.name });
 
@@ -630,8 +815,8 @@ function buildCountryside(mobile = false) {
       [mu.x + 5, mu.z + 4],
       [mu.x - 5, mu.z + 4],
     ],
-    14,
-    { windows: true, scatter: 0.13, landmark: true }
+    12,
+    { windows: true, scatter: 0.12, landmark: true }
   );
   hoverTargets.push({ x: mu.x, y: mu.h * 0.55, z: mu.z, name: mu.name, h: mu.h, hitPx: 50 });
 
@@ -650,23 +835,25 @@ function buildCountryside(mobile = false) {
       [g.x + 8, g.z + 14],
       [g.x - 4, g.z + 14],
     ],
-    12,
-    { windows: true, scatter: 0.1, landmark: true }
+    11,
+    { windows: true, scatter: 0.09, landmark: true }
   );
   hoverTargets.push({ x: g.x, y: g.h * 0.55, z: g.z, name: g.name, h: g.h, hitPx: 50 });
 
-  // Lucan village fabric near museum / church
-  for (let i = 0; i < (mobile ? 10 : 18); i++) {
-    const lx = mu.x + (Math.random() - 0.4) * 36;
-    const lz = mu.z + (Math.random() - 0.5) * 28;
+  // Tiny Lucan cluster only — a handful of low houses, not city fabric
+  for (let i = 0; i < (mobile ? 3 : 6); i++) {
+    const lx = mu.x + (Math.random() - 0.35) * 22;
+    const lz = mu.z + (Math.random() - 0.5) * 18;
     const ring = [
-      [lx - 1.8, lz - 1.4],
-      [lx + 1.8, lz - 1.4],
-      [lx + 1.8, lz + 1.4],
-      [lx - 1.8, lz + 1.4],
+      [lx - 1.6, lz - 1.2],
+      [lx + 1.6, lz - 1.2],
+      [lx + 1.6, lz + 1.2],
+      [lx - 1.6, lz + 1.2],
     ];
-    builder.building(ring, 5 + Math.random() * 6, { windows: true, scatter: 0.08, landmark: false });
+    builder.building(ring, 4.5 + Math.random() * 3, { windows: true, scatter: 0.07, landmark: false });
   }
+  // Village approach road
+  builder.countryRoad(mu.x + 20, mu.z - 8, ar.x - 8, ar.z + 2, { width: 2.2, dashed: true, fences: false, poles: false });
 
   return {
     geometry: builder.toGeometry(),
@@ -686,24 +873,27 @@ function lerpVec3(a, b, t) {
   return new THREE.Vector3(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
 }
 
-/** Scroll cameras: farm three-quarter → orbit past Donnelly → bird's-eye over grid. */
+/** Scroll cameras: roadside farm view → lane toward Donnelly → aerial over fields/roads. */
 function countrysideShots() {
   const w = PLACES.whalen;
   const d = PLACES.donnelly;
   return [
     {
-      pos: new THREE.Vector3(w.x + 72, 28, w.z + 88),
-      look: new THREE.Vector3(w.x - 4, 10, w.z + 8),
-      fov: 50,
-    },
-    {
-      pos: new THREE.Vector3(d.x - 55, 32, d.z + 70),
-      look: new THREE.Vector3(d.x + 6, 12, d.z - 4),
+      // Intro — low along Mitchell Line, looking at the farmstead
+      pos: new THREE.Vector3(w.x + 48, 12, w.z + 38),
+      look: new THREE.Vector3(w.x + 4, 5, w.z + 2),
       fov: 48,
     },
     {
-      pos: new THREE.Vector3(w.x + 40, 210, w.z + 130),
-      look: new THREE.Vector3(w.x - 10, 0, w.z + 45),
+      // Landmarks — follow the country road south toward Donnelly
+      pos: new THREE.Vector3(d.x - 28, 16, d.z + 42),
+      look: new THREE.Vector3(d.x + 2, 6, d.z - 2),
+      fov: 46,
+    },
+    {
+      // Contact — high over concession roads + crop parcels (not a city grid)
+      pos: new THREE.Vector3(w.x + 28, 165, w.z + 110),
+      look: new THREE.Vector3(w.x - 8, 0, w.z + 40),
       fov: 44,
     },
   ];

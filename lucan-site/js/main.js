@@ -1,4 +1,4 @@
-import { createEngine } from "./countryside.js?v=lucan1";
+import { createEngine } from "./countryside.js?v=lucan2";
 
 const yearEl = document.getElementById("year");
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
