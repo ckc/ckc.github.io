@@ -817,18 +817,19 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
-  // Ethan-like proportions: FOV ~45–50, city ~right two-thirds, text room on left
+  // Slight pull-back so landmark tips (CN / IFC / BoC / ICC) stay fully in frame
   if (city === "hongkong") {
     return [
       {
-        pos: new THREE.Vector3(108, 42, 148),
-        look: new THREE.Vector3(4, 58, 2),
-        fov: 48,
+        // IFC + BoC + ICC crowns visible base→tip
+        pos: new THREE.Vector3(118, 58, 162),
+        look: new THREE.Vector3(6, 78, 6),
+        fov: 50,
       },
       {
-        pos: new THREE.Vector3(-115, 55, 100),
-        look: new THREE.Vector3(8, 52, 0),
-        fov: 46,
+        pos: new THREE.Vector3(-122, 62, 112),
+        look: new THREE.Vector3(10, 72, 4),
+        fov: 48,
       },
       {
         pos: new THREE.Vector3(48, 155, 150),
@@ -839,14 +840,15 @@ function cityShots(city) {
   }
   return [
     {
-      pos: new THREE.Vector3(105, 40, 145),
-      look: new THREE.Vector3(-12, 62, 4),
-      fov: 48,
+      // CN Tower legs → Skypod → antenna fully framed
+      pos: new THREE.Vector3(118, 58, 168),
+      look: new THREE.Vector3(-16, 88, 8),
+      fov: 50,
     },
     {
-      pos: new THREE.Vector3(-112, 52, 98),
-      look: new THREE.Vector3(-4, 55, 0),
-      fov: 46,
+      pos: new THREE.Vector3(-122, 60, 112),
+      look: new THREE.Vector3(-8, 78, 4),
+      fov: 48,
     },
     {
       pos: new THREE.Vector3(42, 158, 148),
