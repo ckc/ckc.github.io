@@ -31,7 +31,7 @@ const THEMES = {
 
 const TYPE = { structure: 0, window: 1, ground: 2, water: 3, tree: 4, horizon: 5, landmark: 6 };
 
-/** Transit / radar routes — Ethan Waymo-style moving pings (GO / MTR). */
+/** Transit / radar routes — Ethan Waymo-style moving pings (GO / tram / ferry). */
 function transitRoutes(city) {
   if (city === "hongkong") {
     return [
