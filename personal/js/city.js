@@ -704,9 +704,11 @@ async function buildCityPoints(city, mobile) {
     addCityHall(builder, dens);
     beacons.push({ x: -4, y: 80, z: -28, name: "TD Centre", h: 78 });
   } else {
-    beacons.push(...addIFC(builder, dens));
-    beacons.push(addBankOfChina(builder, dens));
-    beacons.push(addICC(builder, dens));
+    const ifc = addIFC(builder, dens);
+    const boc = addBankOfChina(builder, dens);
+    const icc = addICC(builder, dens);
+    // prefer most recognizable trio for HUD beacons
+    beacons.push(ifc[0], boc, icc);
   }
 
   // Clear exclusion zones around icons so OSM doesn't blur them
