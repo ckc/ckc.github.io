@@ -31,6 +31,244 @@ const THEMES = {
 
 const TYPE = { structure: 0, window: 1, ground: 2, water: 3, tree: 4, horizon: 5, landmark: 6 };
 
+/** Transit / radar routes — Ethan Waymo-style moving pings (GO / MTR). */
+function transitRoutes(city) {
+  if (city === "hongkong") {
+    return [
+      {
+        // harbour ferry / Tsim Sha Tsui ↔ Central band
+        name: "Star Ferry",
+        speed: 0.12,
+        cars: 2,
+        pts: [
+          [-40, 0.4, 42],
+          [-10, 0.4, 38],
+          [15, 0.4, 32],
+          [38, 0.4, 28],
+        ],
+      },
+      {
+        // Island-side MTR-ish corridor
+        name: "MTR Island",
+        speed: 0.18,
+        cars: 3,
+        pts: [
+          [-55, 0.5, -18],
+          [-25, 0.5, -12],
+          [5, 0.5, -8],
+          [35, 0.5, -14],
+          [55, 0.5, -22],
+        ],
+      },
+      {
+        // Kowloon corridor past ICC
+        name: "MTR Kowloon",
+        speed: 0.15,
+        cars: 2,
+        pts: [
+          [-20, 0.5, 50],
+          [5, 0.5, 42],
+          [28, 0.5, 36],
+          [50, 0.5, 30],
+        ],
+      },
+    ];
+  }
+  return [
+    {
+      // Lakeshore GO — east–west along waterfront
+      name: "GO Lakeshore",
+      speed: 0.14,
+      cars: 3,
+      pts: [
+        [-70, 0.45, 28],
+        [-40, 0.45, 22],
+        [-10, 0.45, 18],
+        [20, 0.45, 16],
+        [50, 0.45, 20],
+        [75, 0.45, 26],
+      ],
+    },
+    {
+      // Union → north corridor (GO Barrie / Richmond Hill vibe)
+      name: "GO North",
+      speed: 0.16,
+      cars: 2,
+      pts: [
+        [-8, 0.5, 20],
+        [-12, 0.5, 0],
+        [-18, 0.5, -25],
+        [-22, 0.5, -50],
+        [-28, 0.5, -75],
+      ],
+    },
+    {
+      // east corridor past Distillery / beach
+      name: "GO East",
+      speed: 0.13,
+      cars: 2,
+      pts: [
+        [5, 0.45, 12],
+        [25, 0.45, 8],
+        [48, 0.45, 2],
+        [70, 0.45, -8],
+      ],
+    },
+  ];
+}
+
+function samplePolyline(pts, spacing = 1.2) {
+  const out = [];
+  let distAcc = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 0.001;
+    const n = Math.max(1, Math.round(seg / spacing));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      out.push({
+        x: a[0] + (b[0] - a[0]) * t,
+        y: a[1] + (b[1] - a[1]) * t,
+        z: a[2] + (b[2] - a[2]) * t,
+        t: distAcc + seg * t,
+      });
+    }
+    distAcc += seg;
+  }
+  const last = pts[pts.length - 1];
+  out.push({ x: last[0], y: last[1], z: last[2], t: distAcc });
+  return { samples: out, length: distAcc };
+}
+
+function createTransitLayer(city, theme) {
+  const routes = transitRoutes(city);
+  const positions = [];
+  const pathT = [];
+  const routeId = [];
+  const kind = []; // 0 track, 1 vehicle/radar
+
+  routes.forEach((route, ri) => {
+    const { samples, length } = samplePolyline(route.pts, 1.1);
+    // faint track
+    samples.forEach((s) => {
+      positions.push(s.x, s.y, s.z);
+      pathT.push(length > 0 ? s.t / length : 0);
+      routeId.push(ri);
+      kind.push(0);
+    });
+    // denser radar beads for moving trains
+    const beads = samplePolyline(route.pts, 0.55).samples;
+    beads.forEach((s) => {
+      positions.push(s.x, s.y + 0.15, s.z);
+      pathT.push(length > 0 ? s.t / length : 0);
+      routeId.push(ri);
+      kind.push(1);
+    });
+  });
+
+  const speeds = routes.map((r) => r.speed);
+  const cars = routes.map((r) => r.cars);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("aPathT", new THREE.Float32BufferAttribute(pathT, 1));
+  geo.setAttribute("aRoute", new THREE.Float32BufferAttribute(routeId, 1));
+  geo.setAttribute("aKind", new THREE.Float32BufferAttribute(kind, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uSignal: { value: theme.signal.clone() },
+      uIntro: { value: 0 },
+      uSpeed0: { value: speeds[0] || 0.14 },
+      uSpeed1: { value: speeds[1] || 0.14 },
+      uSpeed2: { value: speeds[2] || 0.14 },
+      uCars0: { value: cars[0] || 2 },
+      uCars1: { value: cars[1] || 2 },
+      uCars2: { value: cars[2] || 2 },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform vec3 uSignal;
+      uniform float uIntro;
+      uniform float uSpeed0;
+      uniform float uSpeed1;
+      uniform float uSpeed2;
+      uniform float uCars0;
+      uniform float uCars1;
+      uniform float uCars2;
+      attribute float aPathT;
+      attribute float aRoute;
+      attribute float aKind;
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      float routeSpeed() {
+        if (aRoute < 0.5) return uSpeed0;
+        if (aRoute < 1.5) return uSpeed1;
+        return uSpeed2;
+      }
+      float routeCars() {
+        if (aRoute < 0.5) return uCars0;
+        if (aRoute < 1.5) return uCars1;
+        return uCars2;
+      }
+
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+
+        float speed = routeSpeed();
+        float nCars = routeCars();
+        // moving head + short radar trail (Waymo-like ping)
+        float phase = fract(aPathT - uTime * speed);
+        // multi-car: fold path into nCars slots
+        float carPhase = fract(aPathT * nCars - uTime * speed * nCars);
+
+        bool isTrack = aKind < 0.5;
+        float head = 1.0 - smoothstep(0.0, 0.045, carPhase);
+        float body = (1.0 - smoothstep(0.0, 0.12, carPhase)) * (1.0 - head);
+        float trail = (1.0 - smoothstep(0.05, 0.38, carPhase)) * 0.55;
+        float pulse = head * 1.0 + body * 0.75 + trail * 0.35;
+        // soft radar ring every few seconds along route
+        float ping = 1.0 - smoothstep(0.0, 0.08, abs(fract(aPathT * 0.5 + uTime * 0.08) - 0.5) * 2.0);
+        ping *= 0.35;
+
+        if (isTrack) {
+          vColor = mix(vec3(0.35), uSignal, 0.35);
+          vAlpha = 0.12 * uIntro;
+          gl_PointSize = clamp(1.1 * uPixelRatio, 0.8, 3.5);
+        } else {
+          vColor = mix(uSignal, vec3(1.0, 0.92, 0.85), head * 0.65);
+          vAlpha = clamp((pulse + ping) * uIntro, 0.0, 1.0);
+          gl_PointSize = clamp((2.2 + head * 3.5 + trail * 1.2) * uPixelRatio, 1.2, 11.0);
+        }
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r = length(c);
+        if (r > 0.5) discard;
+        float a = smoothstep(0.5, 0.1, r);
+        a *= a;
+        gl_FragColor = vec4(vColor, vAlpha * a);
+      }
+    `,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  return { points, material: mat };
+}
+
 function mulberry32(a) {
   return function () {
     let t = (a += 0x6d2b79f5);
@@ -898,6 +1136,8 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   let intro = reducedMotion ? 1 : 0;
   let points = null;
   let material = null;
+  let transit = null;
+  let transitMat = null;
   let shots = cityShots(city);
   let smoothShot = 0;
 
@@ -968,6 +1208,13 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
 
     points = new THREE.Points(built.geometry, material);
     cityRoot.add(points);
+
+    const layer = createTransitLayer(nextCity, theme);
+    transit = layer.points;
+    transitMat = layer.material;
+    transitMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+    cityRoot.add(transit);
+
     cityRoot.scale.setScalar(1);
     cityRoot.updateMatrixWorld(true);
     root.dataset.ready = "true";
@@ -988,6 +1235,9 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     if (material) {
       material.uniforms.uAspect.value = w / h;
       material.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+    }
+    if (transitMat) {
+      transitMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
     }
   }
   function onPointerMove(e) {
@@ -1153,6 +1403,10 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
       material.uniforms.uTime.value = t;
       material.uniforms.uIntro.value = intro;
       if (!pointer.active) material.uniforms.uGlow.value *= 0.92;
+    }
+    if (transitMat) {
+      transitMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+      transitMat.uniforms.uIntro.value = intro;
     }
     renderer.render(scene, camera);
   }
