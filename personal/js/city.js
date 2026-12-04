@@ -80,9 +80,9 @@ class PointBuilder {
 
     const typeStruct = landmark ? TYPE.landmark : TYPE.structure;
     const typeWin = landmark ? TYPE.landmark : TYPE.window;
-    // major icons: dense edges; minor fabric: sparse outlines only
-    const edgeStep = (landmark ? 0.32 : 0.85) / dens;
-    const floorStep = (landmark ? 0.85 : 1.6) / dens;
+    // landmarks dense; fabric medium — enough to feel real, not noisy
+    const edgeStep = (landmark ? 0.32 : 0.58) / dens;
+    const floorStep = (landmark ? 0.85 : 1.25) / dens;
 
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
@@ -92,28 +92,27 @@ class PointBuilder {
         this.line(a[0] + 0.04, 0, a[1] + 0.04, a[0] + 0.04, h, a[1] + 0.04, edgeStep * 1.1, typeStruct);
       }
       this.line(a[0], h, a[1], b[0], h, b[1], edgeStep, typeStruct);
-      // fewer floor belts on minor buildings
-      if (h > (landmark ? 10 : 22)) {
-        const floors = landmark ? (h > 40 ? 4.0 : 3.2) : h > 45 ? 9.0 : 7.0;
+      if (h > (landmark ? 10 : 16)) {
+        const floors = landmark ? (h > 40 ? 4.0 : 3.2) : h > 40 ? 6.5 : 5.2;
         for (let y = floors; y < h - 0.8; y += floors) {
           this.line(a[0], y, a[1], b[0], y, b[1], floorStep, TYPE.structure);
         }
       }
       const edgeLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (windows && edgeLen > (landmark ? 2.2 : 3.5)) {
-        const cols = Math.max(1, Math.round(edgeLen / (landmark ? 2.0 : 3.4)));
+      if (windows && edgeLen > (landmark ? 2.2 : 2.8)) {
+        const cols = Math.max(1, Math.round(edgeLen / (landmark ? 2.0 : 2.8)));
         for (let c = 1; c < cols; c++) {
           const t = c / cols;
           const x = a[0] + (b[0] - a[0]) * t;
           const z = a[1] + (b[1] - a[1]) * t;
-          this.line(x, 1.4, z, x, h - 1.2, z, (landmark ? 1.5 : 2.4) / dens, typeWin);
+          this.line(x, 1.4, z, x, h - 1.2, z, (landmark ? 1.5 : 2.0) / dens, typeWin);
         }
       }
-      const count = Math.round(edgeLen * h * scatter * dens * (landmark ? 1 : 0.45));
+      const count = Math.round(edgeLen * h * scatter * dens * (landmark ? 1 : 0.7));
       for (let k = 0; k < count; k++) {
         const t = rand();
         const y = rand() * h;
-        const isWin = windows && y > 4 && rand() > (landmark ? 0.72 : 0.88);
+        const isWin = windows && y > 4 && rand() > (landmark ? 0.72 : 0.82);
         this.push(a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t, isWin ? typeWin : typeStruct);
       }
     }
@@ -124,7 +123,7 @@ class PointBuilder {
     const maxX = Math.max(...xs);
     const minZ = Math.min(...zs);
     const maxZ = Math.max(...zs);
-    const roofN = Math.round((maxX - minX) * (maxZ - minZ) * (landmark ? 0.045 : 0.018) * dens);
+    const roofN = Math.round((maxX - minX) * (maxZ - minZ) * (landmark ? 0.045 : 0.028) * dens);
     for (let i = 0; i < roofN; i++) {
       this.push(minX + rand() * (maxX - minX), h, minZ + rand() * (maxZ - minZ), typeStruct);
     }
@@ -256,34 +255,34 @@ function createPointMaterial(theme) {
         vec2 sp = gl_Position.xy / max(gl_Position.w, 0.0001);
         float glow = (1.0 - smoothstep(0.0, 0.1, length((sp - uPointer) * vec2(uAspect, 1.0)))) * uGlow;
 
-        // landmarks bright; fabric / windows much lighter so skyline isn’t noisy
+        // landmarks lead; fabric present but softer (不喧賓奪主)
         float baseA =
           isLandmark ? 0.95 :
-          isFabric ? 0.28 :
-          isWindow ? 0.16 + 0.08 * sin(uTime * 1.2 + aRand * 28.0) :
-          isGround ? 0.14 :
-          isWater ? 0.12 + 0.06 * sin(uTime * 2.0 + aRand * 40.0) :
-          isHorizon ? 0.1 : 0.3;
+          isFabric ? 0.42 :
+          isWindow ? 0.22 + 0.1 * sin(uTime * 1.2 + aRand * 28.0) :
+          isGround ? 0.16 :
+          isWater ? 0.13 + 0.06 * sin(uTime * 2.0 + aRand * 40.0) :
+          isHorizon ? 0.12 : 0.35;
 
         vec3 col = uBase;
-        if (isFabric) col = mix(uBase, vec3(0.45, 0.48, 0.55), 0.55); // softer grey
-        if (isWindow) col = mix(vec3(0.55, 0.58, 0.65), uSignal, 0.35 + 0.2 * aRand);
+        if (isFabric) col = mix(uBase, vec3(0.62, 0.65, 0.72), 0.4); // soft cool grey
+        if (isWindow) col = mix(vec3(0.65, 0.68, 0.74), uSignal, 0.4 + 0.2 * aRand);
         if (isLandmark) col = mix(uBase, vec3(1.0), 0.4);
         if (isWater) col = mix(uBase, vec3(0.45, 0.55, 0.7), 0.3);
-        if (isGround) col = mix(uBase, vec3(0.4), 0.35);
+        if (isGround) col = mix(uBase, vec3(0.45), 0.3);
         col = mix(col, uSignal, clamp(glow * 0.75 + hover * 0.7, 0.0, 1.0));
 
-        float gain = isLandmark ? distanceGain(depth) : mix(0.85, 1.15, smoothstep(100.0, 360.0, depth));
-        vColor = col * (0.7 + 0.3 * fogFactor(depth)) * gain;
+        float gain = isLandmark ? distanceGain(depth) : mix(0.95, 1.35, smoothstep(100.0, 360.0, depth));
+        vColor = col * (0.72 + 0.28 * fogFactor(depth)) * gain;
         vAlpha = clamp(baseA * fogFactor(depth) * k + glow * 0.25 + hover * 0.3, 0.0, 1.0);
 
         float size = uSize * uPixelRatio;
         if (isLandmark) size *= 1.5;
-        else if (isFabric) size *= 0.75;
-        else if (isWindow) size *= 0.65;
-        else size *= 0.55;
-        size *= mix(1.2, 0.65, smoothstep(35.0, 240.0, depth));
-        gl_PointSize = clamp(size, isLandmark ? 1.0 : 0.55, isLandmark ? 10.0 : 6.0);
+        else if (isFabric) size *= 0.9;
+        else if (isWindow) size *= 0.75;
+        else size *= 0.6;
+        size *= mix(1.22, 0.68, smoothstep(35.0, 240.0, depth));
+        gl_PointSize = clamp(size, isLandmark ? 1.0 : 0.7, isLandmark ? 10.0 : 7.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -739,44 +738,41 @@ async function buildCityPoints(city, mobile) {
         ];
 
   const buildings = data.buildings || [];
-  let fabricN = 0;
   for (const b of buildings) {
     const cx = ((b.x0 + b.x1) / 2) * FIT;
     const cz = ((b.z0 + b.z1) / 2) * FIT;
     if (Math.hypot(cx, cz) > MAX_R) continue;
     if (exclude.some(([ex, ez, r]) => Math.hypot(cx - ex, cz - ez) < r)) continue;
-    const h = Math.min(b.h * FIT * 1.08, city === "toronto" ? 62 : 68);
-    if (h < 10) continue; // drop tiny boxes
-    // keep only taller / named OSM fabric so lines stay calm
-    if (!b.name && h < 22 && fabricN > 40) continue;
-    if (!b.name && h < 28 && Math.random() > 0.45) continue;
-    fabricN++;
+    const h = Math.min(b.h * FIT * 1.08, city === "toronto" ? 68 : 72);
+    if (h < 8) continue;
+    // thin out only the shortest unnamed boxes (~half), keep mid/tall fabric
+    if (!b.name && h < 18 && Math.random() > 0.5) continue;
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
-      windows: h > 28,
-      scatter: 0.045,
+      windows: h > 20,
+      scatter: 0.065,
       landmark: false,
     });
   }
 
-  // Light procedural fill — few mid blocks only
+  // Moderate procedural fill for realism — still secondary to landmarks
   {
     const rand = mulberry32(city === "hongkong" ? 99 : 42);
-    const cols = mobile ? 4 : 5;
-    const rows = mobile ? 3 : 4;
-    const pitch = 18;
+    const cols = mobile ? 5 : 7;
+    const rows = mobile ? 4 : 5;
+    const pitch = 16;
     for (let bx = -cols; bx <= cols; bx++) {
       for (let bz = -rows; bz <= rows; bz++) {
-        if (rand() > 0.55) continue;
+        if (rand() > 0.72) continue;
         const x = bx * pitch + (rand() - 0.5) * 4;
         const z = bz * pitch + (rand() - 0.5) * 4;
         if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 5)) continue;
-        if (city === "toronto" && z > 48) continue;
-        if (city === "hongkong" && z > 36 && Math.abs(x) < 16) continue;
+        if (city === "toronto" && z > 52) continue;
+        if (city === "hongkong" && z > 38 && Math.abs(x) < 16) continue;
         const dist = Math.hypot(bx, bz);
-        const w = 4 + rand() * 6;
-        const depth = 4 + rand() * 5;
-        const h = 18 + rand() * (dist < 2 ? 48 : 28);
+        const w = 4 + rand() * 6.5;
+        const depth = 4 + rand() * 5.5;
+        const h = 16 + rand() * (dist < 3 ? 52 : 32);
         builder.building(
           [
             [x - w / 2, z - depth / 2],
@@ -785,7 +781,7 @@ async function buildCityPoints(city, mobile) {
             [x - w / 2, z + depth / 2],
           ],
           h,
-          { windows: false, scatter: 0.03, landmark: false }
+          { windows: h > 24, scatter: 0.05, landmark: false }
         );
       }
     }
