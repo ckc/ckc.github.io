@@ -98,7 +98,18 @@ Still open after your answers + browse compare:
 2. **Last shot only** — raise contact camera to Ethan-like high isometric
 3. **Option B** — left-side (text) city dim / fade so wireframe does not wash out headlines
 
-Browse simulation screenshots land under `/tmp/site-compare/` when the Puppeteer run finishes.
+### Browse simulation findings (Puppeteer + Chrome, 2026-12-04)
+
+Screenshots: `/tmp/site-compare/ours-*.png` (+ Ethan snaps when that leg finishes).
+
+| Check | Result |
+|-------|--------|
+| Hero Toronto / HK | Captured (`ours-00`, `ours-05`) |
+| Hover mid-screen | Reticle tag = **"Toronto"** — **not** a landmark name (gap vs Ethan) |
+| About / Work / Contact scroll | Captured; contact `dataset.shot = 2` |
+| City switch + Projects | Worked (`ours-07-projects`) |
+
+Confirms remaining work: hover landmark names, last-shot high angle polish, text-side city dim (B).
 
 ---
 
