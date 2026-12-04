@@ -159,10 +159,14 @@ if (sceneRoot && canvas) {
 }
 
 document.querySelectorAll("[data-set-city]").forEach((btn) => {
-  btn.addEventListener("click", () => {
+  btn.addEventListener("click", async () => {
     const city = btn.getAttribute("data-set-city");
     applyCityChrome(city);
-    if (engine?.setCity) engine.setCity(city);
-    else bootCity(city);
+    try {
+      if (engine?.setCity) await engine.setCity(city);
+      else await bootCity(city);
+    } catch (err) {
+      console.warn(err);
+    }
   });
 });
