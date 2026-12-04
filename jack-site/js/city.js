@@ -505,39 +505,51 @@ function addTDCentre(builder, dens) {
 }
 
 function addIFC(builder, dens) {
-  // Twin IFC towers — HK Central signature
-  const t1 = { x: -14, z: -8, w: 10, h: 155 };
-  const t2 = { x: 0, z: -2, w: 8, h: 128 };
-  for (const t of [t1, t2]) {
-    builder.building(
-      [
-        [t.x - t.w / 2, t.z - t.w / 2],
-        [t.x + t.w / 2, t.z - t.w / 2],
-        [t.x + t.w / 2, t.z + t.w / 2],
-        [t.x - t.w / 2, t.z + t.w / 2],
-      ],
-      t.h,
-      { windows: true, scatter: 0.13, landmark: true }
-    );
-    pointCylinder(builder, t.x, t.z, t.h, t.h + 12, 0.25, TYPE.landmark, dens, 6);
-  }
-  return [
-    { x: t1.x, y: t1.h + 12, z: t1.z, name: "IFC Two", h: t1.h },
-    { x: t2.x, y: t2.h + 8, z: t2.z, name: "IFC One", h: t2.h },
+  // Twin IFC — taller Two with mast + shorter One (Central signature pair)
+  const L = TYPE.landmark;
+  const d = Math.max(0.85, dens);
+  const towers = [
+    { x: -18, z: -10, w: 11, d: 11, h: 168, mast: 22, name: "IFC Two" },
+    { x: -2, z: -3, w: 8.5, d: 8.5, h: 132, mast: 10, name: "IFC One" },
   ];
+  const beacons = [];
+  for (const t of towers) {
+    const ring = [
+      [t.x - t.w / 2, t.z - t.d / 2],
+      [t.x + t.w / 2, t.z - t.d / 2],
+      [t.x + t.w / 2, t.z + t.d / 2],
+      [t.x - t.w / 2, t.z + t.d / 2],
+    ];
+    builder.building(ring, t.h, { windows: true, scatter: 0.1, landmark: true });
+    // stepped crown belts
+    for (let y = t.h - 14; y < t.h; y += 2.2 / d) {
+      for (let i = 0; i < 4; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % 4];
+        builder.line(a[0], y, a[1], b[0], y, b[1], 0.4 / d, L);
+      }
+    }
+    // antenna / mast
+    pointCylinder(builder, t.x, t.z, t.h, t.h + t.mast * 0.7, 0.45, L, dens, 10);
+    pointCylinder(builder, t.x, t.z, t.h + t.mast * 0.7, t.h + t.mast, 0.22, L, dens, 7);
+    builder.line(t.x, t.h + t.mast, t.z, t.x, t.h + t.mast + 6, t.z, 0.28 / d, L);
+    beacons.push({ x: t.x, y: t.h + t.mast + 6, z: t.z, name: t.name, h: t.h + t.mast });
+  }
+  return beacons;
 }
 
-function addBankOfChina(builder, dens, x = 22, z = -12) {
+function addBankOfChina(builder, dens, x = 20, z = -16) {
   const L = TYPE.landmark;
-  // Faceted tapering stages + X braces — unmistakable BoC
+  const d = Math.max(0.85, dens);
+  // I.M. Pei faceted prism stages + dense X braces — unmistakable BoC
   const stages = [
-    { y: 0, w: 16, h: 28 },
-    { y: 28, w: 13, h: 28 },
-    { y: 56, w: 10, h: 26 },
-    { y: 82, w: 7, h: 22 },
-    { y: 104, w: 4.5, h: 18 },
+    { y: 0, w: 18, h: 32 },
+    { y: 32, w: 14.5, h: 30 },
+    { y: 62, w: 11, h: 28 },
+    { y: 90, w: 7.5, h: 24 },
+    { y: 114, w: 4.8, h: 20 },
   ];
-  stages.forEach((s) => {
+  stages.forEach((s, si) => {
     const ring = [
       [x - s.w / 2, z - s.w / 2],
       [x + s.w / 2, z - s.w / 2],
@@ -547,23 +559,91 @@ function addBankOfChina(builder, dens, x = 22, z = -12) {
     for (let i = 0; i < 4; i++) {
       const a = ring[i];
       const b = ring[(i + 1) % 4];
-      builder.line(a[0], s.y, a[1], a[0], s.y + s.h, a[1], 0.45 / dens, L);
-      builder.line(a[0], s.y + s.h, a[1], b[0], s.y + s.h, b[1], 0.5 / dens, L);
+      builder.line(a[0], s.y, a[1], a[0], s.y + s.h, a[1], 0.32 / d, L);
+      builder.line(a[0], s.y + s.h, a[1], b[0], s.y + s.h, b[1], 0.35 / d, L);
+      // floor belts
+      for (let y = s.y + 3; y < s.y + s.h; y += 4.2) {
+        builder.line(a[0], y, a[1], b[0], y, b[1], 0.7 / d, L);
+      }
       const edge = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const n = Math.round(edge * s.h * 0.12 * dens);
+      const n = Math.round(edge * s.h * 0.16 * d);
       for (let k = 0; k < n; k++) {
         const t = Math.random();
         builder.push(a[0] + (b[0] - a[0]) * t, s.y + Math.random() * s.h, a[1] + (b[1] - a[1]) * t, L);
       }
     }
+    // diagonal face brace per stage (Pei X)
+    const half = s.w / 2;
+    const y0 = s.y + 2;
+    const y1 = s.y + s.h - 2;
+    builder.line(x - half, y0, z - half, x + half, y1, z + half, 0.3 / d, L);
+    builder.line(x + half, y0, z - half, x - half, y1, z + half, 0.3 / d, L);
+    builder.line(x - half, y0, z + half, x + half, y1, z - half, 0.3 / d, L);
+    builder.line(x + half, y0, z + half, x - half, y1, z - half, 0.3 / d, L);
+    if (si < stages.length - 1) {
+      // stage ledge ring (reads as stepped taper)
+      for (let i = 0; i < 4; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % 4];
+        builder.line(a[0], s.y + s.h, a[1], b[0], s.y + s.h, b[1], 0.28 / d, L);
+      }
+    }
   });
-  // X bracing
-  builder.line(x - 7, 20, z - 7, x + 7, 100, z + 7, 0.4 / dens, L);
-  builder.line(x + 7, 20, z - 7, x - 7, 100, z + 7, 0.4 / dens, L);
-  builder.line(x - 7, 20, z + 7, x + 7, 100, z - 7, 0.4 / dens, L);
-  builder.line(x + 7, 20, z + 7, x - 7, 100, z - 7, 0.4 / dens, L);
-  pointCylinder(builder, x, z, 122, 138, 0.3, L, dens, 6);
-  return { x, y: 138, z, name: "Bank of China Tower", h: 138 };
+  // twin masts
+  pointCylinder(builder, x - 1.2, z, 134, 152, 0.28, L, dens, 7);
+  pointCylinder(builder, x + 1.2, z, 134, 152, 0.28, L, dens, 7);
+  builder.line(x - 1.2, 152, z, x - 1.2, 158, z, 0.25 / d, L);
+  builder.line(x + 1.2, 152, z, x + 1.2, 158, z, 0.25 / d, L);
+  return { x, y: 158, z, name: "Bank of China Tower", h: 158 };
+}
+
+/** ICC — West Kowloon tallest; stepped crown is the giveaway. */
+function addICC(builder, dens, x = 32, z = 34) {
+  const L = TYPE.landmark;
+  const d = Math.max(0.85, dens);
+  const w = 13;
+  const depth = 13;
+  const h = 178;
+  const ring = [
+    [x - w / 2, z - depth / 2],
+    [x + w / 2, z - depth / 2],
+    [x + w / 2, z + depth / 2],
+    [x - w / 2, z + depth / 2],
+  ];
+  builder.building(ring, h, { windows: true, scatter: 0.09, landmark: true });
+  // geometric crown: tapering cube steps
+  const crowns = [
+    { y: h, w: 11, hh: 8 },
+    { y: h + 8, w: 8.5, dz: 7 },
+    { y: h + 15, w: 6, dz: 6 },
+    { y: h + 21, w: 3.5, dz: 5 },
+  ];
+  for (const c of crowns) {
+    const cr = [
+      [x - c.w / 2, z - c.w / 2],
+      [x + c.w / 2, z - c.w / 2],
+      [x + c.w / 2, z + c.w / 2],
+      [x - c.w / 2, z + c.w / 2],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const a = cr[i];
+      const b = cr[(i + 1) % 4];
+      builder.line(a[0], c.y, a[1], a[0], c.y + c.dz, a[1], 0.3 / d, L);
+      builder.line(a[0], c.y + c.dz, a[1], b[0], c.y + c.dz, b[1], 0.32 / d, L);
+      builder.line(a[0], c.y, a[1], b[0], c.y, b[1], 0.32 / d, L);
+    }
+    // fill crown faces lightly
+    for (let k = 0; k < 40 * d; k++) {
+      builder.push(
+        x + (Math.random() - 0.5) * c.w,
+        c.y + Math.random() * c.dz,
+        z + (Math.random() - 0.5) * c.w,
+        L
+      );
+    }
+  }
+  builder.line(x, h + 26, z, x, h + 34, z, 0.28 / d, L);
+  return { x, y: h + 34, z, name: "ICC", h: h + 34 };
 }
 
 function addHKRidge(builder, dens) {
@@ -626,6 +706,7 @@ async function buildCityPoints(city, mobile) {
   } else {
     beacons.push(...addIFC(builder, dens));
     beacons.push(addBankOfChina(builder, dens));
+    beacons.push(addICC(builder, dens));
   }
 
   // Clear exclusion zones around icons so OSM doesn't blur them
@@ -638,9 +719,10 @@ async function buildCityPoints(city, mobile) {
           [-4, -30, 18],
         ]
       : [
-          [-14, -8, 16],
-          [0, -2, 12],
-          [22, -12, 16],
+          [-18, -10, 18],
+          [-2, -3, 14],
+          [20, -16, 20],
+          [32, 34, 20],
         ];
 
   const buildings = data.buildings || [];
@@ -649,7 +731,7 @@ async function buildCityPoints(city, mobile) {
     const cz = ((b.z0 + b.z1) / 2) * FIT;
     if (Math.hypot(cx, cz) > MAX_R) continue;
     if (exclude.some(([ex, ez, r]) => Math.hypot(cx - ex, cz - ez) < r)) continue;
-    const h = Math.min(b.h * FIT * 1.05, city === "toronto" ? 62 : 78);
+    const h = Math.min(b.h * FIT * 1.05, city === "toronto" ? 62 : 58);
     if (h < 6) continue;
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
@@ -706,22 +788,22 @@ function cityShots(city) {
   if (city === "hongkong") {
     return [
       {
-        // establishing harbour view — full IFC / BoC / ICC silhouette
-        pos: new THREE.Vector3(115, 52, 165),
-        look: new THREE.Vector3(0, 55, -8),
+        // wide harbour establishing — full IFC pair + BoC + ICC crown in frame
+        pos: new THREE.Vector3(135, 62, 190),
+        look: new THREE.Vector3(4, 85, 4),
+        fov: 50,
+      },
+      {
+        // mid orbit past Central / BoC — still whole towers readable
+        pos: new THREE.Vector3(-140, 78, 115),
+        look: new THREE.Vector3(8, 75, 2),
         fov: 48,
       },
       {
-        // mid orbit past Central towers
-        pos: new THREE.Vector3(-130, 68, 95),
-        look: new THREE.Vector3(6, 50, -6),
-        fov: 46,
-      },
-      {
-        // high isometric over harbour + ridge
-        pos: new THREE.Vector3(55, 195, 175),
-        look: new THREE.Vector3(0, 18, -8),
-        fov: 48,
+        // high isometric over harbour + Kowloon ICC + Island ridge
+        pos: new THREE.Vector3(50, 205, 185),
+        look: new THREE.Vector3(2, 22, 2),
+        fov: 50,
       },
     ];
   }
