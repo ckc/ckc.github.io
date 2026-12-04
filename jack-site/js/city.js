@@ -1141,7 +1141,10 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     else intro = 1;
 
     const target = scrollShotProgress();
-    smoothShot += (target - smoothShot) * (reducedMotion ? 1 : 0.08);
+    // settle faster into Contact 俯視 so it doesn't linger on the mid street shot
+    const ease = reducedMotion ? 1 : target >= 1.6 || smoothShot >= 1.6 ? 0.18 : 0.09;
+    smoothShot += (target - smoothShot) * ease;
+    if (target >= 1.92 && smoothShot > 1.7) smoothShot = Math.min(2, smoothShot + 0.04);
     updateCamera(smoothShot);
     updateBeacons();
     updateReticle();
@@ -1172,6 +1175,14 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
           behind: _v.z > 1,
         };
       });
+    },
+    getCameraDebug() {
+      return {
+        shot: smoothShot,
+        target: scrollShotProgress(),
+        pos: camera.position.toArray(),
+        fov: camera.fov,
+      };
     },
     dispose() {
       disposed = true;
