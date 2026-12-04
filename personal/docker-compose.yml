@@ -1,0 +1,8 @@
+services:
+  site:
+    build: .
+    image: jack-chan-site:latest
+    container_name: jack-chan-site
+    ports:
+      - "8080:80"
+    restart: unless-stopped

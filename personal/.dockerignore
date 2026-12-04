@@ -1,0 +1,8 @@
+.git
+.gitignore
+*.md
+Dockerfile*
+docker-compose*.yml
+nginx.conf.bak
+assets
+**/.DS_Store
