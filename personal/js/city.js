@@ -8,9 +8,9 @@ import * as THREE from "three";
 const THEMES = {
   toronto: {
     clear: 0x050506,
-    // Fog hides the finite grid edge so the carpet feels infinite / full-page
-    fogNear: 90,
-    fogFar: 380,
+    // Ethan-like depth fade — city readable, edges soft (not a hard island cut)
+    fogNear: 60,
+    fogFar: 280,
     base: new THREE.Color(0xe6e8ec),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a1520,
@@ -19,8 +19,8 @@ const THEMES = {
   },
   hongkong: {
     clear: 0x050506,
-    fogNear: 90,
-    fogFar: 380,
+    fogNear: 60,
+    fogFar: 280,
     base: new THREE.Color(0xe8e4de),
     signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
@@ -190,7 +190,7 @@ function createPointMaterial(theme) {
       uBase: { value: theme.base.clone() },
       uSignal: { value: theme.signal.clone() },
       uIntro: { value: 0 },
-      uSize: { value: 1.85 },
+      uSize: { value: 1.45 },
       uPointer: { value: new THREE.Vector2(10, 10) },
       uGlow: { value: 0 },
       uAspect: { value: 1 },
@@ -220,11 +220,10 @@ function createPointMaterial(theme) {
       varying float vAlpha;
 
       float fogFactor(float depth) {
-        // keep far fabric visible so the city reads full-bleed
-        return 1.0 - smoothstep(uFogNear, uFogFar, depth) * 0.55;
+        return 1.0 - smoothstep(uFogNear, uFogFar, depth) * 0.78;
       }
       float distanceGain(float depth) {
-        return mix(1.2, 2.2, smoothstep(80.0, 420.0, depth));
+        return mix(1.1, 1.75, smoothstep(100.0, 360.0, depth));
       }
 
       void main() {
@@ -283,8 +282,8 @@ function createPointMaterial(theme) {
         else if (isWindow) size *= 0.95;
         else size *= 0.75;
         // keep distant edges visible (Ethan's distanceGain trick)
-        size *= mix(1.4, 0.95, smoothstep(40.0, 320.0, depth));
-        gl_PointSize = clamp(size, 1.2, 12.0);
+        size *= mix(1.25, 0.7, smoothstep(35.0, 240.0, depth));
+        gl_PointSize = clamp(size, 0.85, 9.5);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -691,18 +690,18 @@ async function buildCityPoints(city, mobile) {
   const data = await res.json();
 
   const builder = new PointBuilder(dens);
-  // Wide Ethan-like fabric — city must fill the full viewport, not a center island
-  const FIT = 0.82;
-  const MAX_R = 145;
+  // Ethan-scale downtown core (~55–70% of frame when FOV≈48)
+  const FIT = 0.55;
+  const MAX_R = 95;
 
-  builder.groundGrid(320, mobile ? 12 : 8);
+  builder.groundGrid(110, mobile ? 9 : 7);
   if (city === "toronto") {
-    builder.waterPlane(70, 160, 280, dens); // Lake Ontario south
+    builder.waterPlane(48, 110, 200, dens); // Lake Ontario south
   } else {
-    builder.waterPlane(65, 150, 280, dens); // Victoria Harbour band
+    builder.waterPlane(45, 105, 200, dens); // Victoria Harbour band
     addHKRidge(builder, dens);
   }
-  builder.horizon(220, mobile ? 100 : 180);
+  builder.horizon(170, mobile ? 80 : 130);
 
   // --- Hand-built icons first (readable silhouettes) ---
   let beacons = [];
@@ -745,34 +744,34 @@ async function buildCityPoints(city, mobile) {
     const cz = ((b.z0 + b.z1) / 2) * FIT;
     if (Math.hypot(cx, cz) > MAX_R) continue;
     if (exclude.some(([ex, ez, r]) => Math.hypot(cx - ex, cz - ez) < r)) continue;
-    const h = Math.min(b.h * FIT * 1.15, city === "toronto" ? 95 : 88);
-    if (h < 5) continue;
+    const h = Math.min(b.h * FIT * 1.08, city === "toronto" ? 72 : 78);
+    if (h < 6) continue;
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
       windows: h > 14,
-      scatter: city === "hongkong" ? 0.1 : 0.08,
+      scatter: city === "hongkong" ? 0.1 : 0.085,
       landmark: false,
     });
   }
 
-  // Huge street carpet — physical edge past fog so the city never reads as an island
+  // Modest block fill — denser core, not an endless carpet
   {
     const rand = mulberry32(city === "hongkong" ? 99 : 42);
-    const cols = mobile ? 14 : 22;
-    const rows = mobile ? 12 : 18;
-    const pitch = 17;
+    const cols = mobile ? 6 : 8;
+    const rows = mobile ? 5 : 7;
+    const pitch = 15;
     for (let bx = -cols; bx <= cols; bx++) {
       for (let bz = -rows; bz <= rows; bz++) {
-        const x = bx * pitch + (rand() - 0.5) * 5;
-        const z = bz * pitch + (rand() - 0.5) * 5;
-        if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 5)) continue;
-        if (city === "toronto" && z > 150) continue;
-        if (city === "hongkong" && z > 90 && Math.abs(x) < 22) continue;
+        const x = bx * pitch + (rand() - 0.5) * 4;
+        const z = bz * pitch + (rand() - 0.5) * 4;
+        if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 4)) continue;
+        if (city === "toronto" && z > 55) continue;
+        if (city === "hongkong" && z > 40 && Math.abs(x) < 16) continue;
         const dist = Math.hypot(bx, bz);
-        const w = 5 + rand() * 10;
-        const depth = 5 + rand() * 9;
-        const hCore = city === "hongkong" ? 100 : 90;
-        const h = 14 + rand() * (dist < 5 ? hCore : dist < 10 ? 52 : dist < 16 ? 34 : 22);
+        const w = 4 + rand() * 7;
+        const depth = 4 + rand() * 6;
+        const hCore = city === "hongkong" ? 72 : 64;
+        const h = 16 + rand() * (dist < 3 ? hCore : dist < 6 ? 42 : 26);
         builder.building(
           [
             [x - w / 2, z - depth / 2],
@@ -781,7 +780,7 @@ async function buildCityPoints(city, mobile) {
             [x - w / 2, z + depth / 2],
           ],
           h,
-          { windows: h > 18, scatter: 0.06, landmark: false }
+          { windows: h > 16, scatter: 0.08, landmark: false }
         );
       }
     }
@@ -817,42 +816,41 @@ function lerpVec3(a, b, t) {
  * 2 Contact — high isometric / bird's-eye
  */
 function cityShots(city) {
-  // Low/close hero so towers fill left↔right; aerial uses fog to hide the fabric edge
+  // Ethan-like proportions: FOV ~45–50, city ~right two-thirds, text room on left
   if (city === "hongkong") {
     return [
       {
-        pos: new THREE.Vector3(32, 20, 52),
-        look: new THREE.Vector3(12, 65, -20),
-        fov: 100,
+        pos: new THREE.Vector3(108, 42, 148),
+        look: new THREE.Vector3(4, 58, 2),
+        fov: 48,
       },
       {
-        pos: new THREE.Vector3(-52, 34, 45),
-        look: new THREE.Vector3(18, 55, -5),
-        fov: 95,
+        pos: new THREE.Vector3(-115, 55, 100),
+        look: new THREE.Vector3(8, 52, 0),
+        fov: 46,
       },
       {
-        pos: new THREE.Vector3(22, 170, 100),
-        look: new THREE.Vector3(5, 8, 8),
-        fov: 88,
+        pos: new THREE.Vector3(48, 155, 150),
+        look: new THREE.Vector3(2, 18, 4),
+        fov: 50,
       },
     ];
   }
   return [
     {
-      // in-city street — towers fill the entire frame L/R like Ethan hero
-      pos: new THREE.Vector3(28, 18, 48),
-      look: new THREE.Vector3(-8, 70, -25),
-      fov: 100,
+      pos: new THREE.Vector3(105, 40, 145),
+      look: new THREE.Vector3(-12, 62, 4),
+      fov: 48,
     },
     {
-      pos: new THREE.Vector3(-48, 32, 42),
-      look: new THREE.Vector3(10, 55, -10),
-      fov: 95,
+      pos: new THREE.Vector3(-112, 52, 98),
+      look: new THREE.Vector3(-4, 55, 0),
+      fov: 46,
     },
     {
-      pos: new THREE.Vector3(20, 165, 95),
-      look: new THREE.Vector3(-2, 5, 8),
-      fov: 88,
+      pos: new THREE.Vector3(42, 158, 148),
+      look: new THREE.Vector3(-6, 16, 2),
+      fov: 50,
     },
   ];
 }
