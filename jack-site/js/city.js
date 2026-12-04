@@ -80,9 +80,9 @@ class PointBuilder {
 
     const typeStruct = landmark ? TYPE.landmark : TYPE.structure;
     const typeWin = landmark ? TYPE.landmark : TYPE.window;
-    // landmarks dense; fabric medium — enough to feel real, not noisy
-    const edgeStep = (landmark ? 0.32 : 0.58) / dens;
-    const floorStep = (landmark ? 0.85 : 1.25) / dens;
+    // landmarks densest; fabric clear enough to read, still secondary
+    const edgeStep = (landmark ? 0.3 : 0.5) / dens;
+    const floorStep = (landmark ? 0.8 : 1.1) / dens;
 
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
@@ -255,34 +255,34 @@ function createPointMaterial(theme) {
         vec2 sp = gl_Position.xy / max(gl_Position.w, 0.0001);
         float glow = (1.0 - smoothstep(0.0, 0.1, length((sp - uPointer) * vec2(uAspect, 1.0)))) * uGlow;
 
-        // landmarks lead; fabric present but softer (不喧賓奪主)
+        // fabric clearer; landmarks still brighter / larger (不喧賓奪主)
         float baseA =
-          isLandmark ? 0.95 :
-          isFabric ? 0.42 :
-          isWindow ? 0.22 + 0.1 * sin(uTime * 1.2 + aRand * 28.0) :
-          isGround ? 0.26 :
-          isWater ? 0.13 + 0.06 * sin(uTime * 2.0 + aRand * 40.0) :
-          isHorizon ? 0.12 : 0.35;
+          isLandmark ? 0.98 :
+          isFabric ? 0.55 :
+          isWindow ? 0.28 + 0.1 * sin(uTime * 1.2 + aRand * 28.0) :
+          isGround ? 0.28 :
+          isWater ? 0.14 + 0.06 * sin(uTime * 2.0 + aRand * 40.0) :
+          isHorizon ? 0.12 : 0.4;
 
         vec3 col = uBase;
-        if (isFabric) col = mix(uBase, vec3(0.62, 0.65, 0.72), 0.4); // soft cool grey
-        if (isWindow) col = mix(vec3(0.65, 0.68, 0.74), uSignal, 0.4 + 0.2 * aRand);
-        if (isLandmark) col = mix(uBase, vec3(1.0), 0.4);
+        if (isFabric) col = mix(uBase, vec3(0.78, 0.80, 0.86), 0.28); // clearer but cooler than landmarks
+        if (isWindow) col = mix(vec3(0.72, 0.74, 0.80), uSignal, 0.35 + 0.2 * aRand);
+        if (isLandmark) col = mix(uBase, vec3(1.0), 0.55); // brightest white
         if (isWater) col = mix(uBase, vec3(0.45, 0.55, 0.7), 0.3);
-        if (isGround) col = mix(uBase, vec3(0.45), 0.3);
+        if (isGround) col = mix(uBase, vec3(0.5), 0.25);
         col = mix(col, uSignal, clamp(glow * 0.75 + hover * 0.7, 0.0, 1.0));
 
-        float gain = isLandmark ? distanceGain(depth) : mix(0.95, 1.35, smoothstep(100.0, 360.0, depth));
-        vColor = col * (0.72 + 0.28 * fogFactor(depth)) * gain;
+        float gain = isLandmark ? distanceGain(depth) * 1.08 : mix(1.0, 1.4, smoothstep(100.0, 360.0, depth));
+        vColor = col * (0.75 + 0.28 * fogFactor(depth)) * gain;
         vAlpha = clamp(baseA * fogFactor(depth) * k + glow * 0.25 + hover * 0.3, 0.0, 1.0);
 
         float size = uSize * uPixelRatio;
-        if (isLandmark) size *= 1.5;
-        else if (isFabric) size *= 0.9;
-        else if (isWindow) size *= 0.75;
-        else size *= 0.6;
-        size *= mix(1.22, 0.68, smoothstep(35.0, 240.0, depth));
-        gl_PointSize = clamp(size, isLandmark ? 1.0 : 0.7, isLandmark ? 10.0 : 7.0);
+        if (isLandmark) size *= 1.55;
+        else if (isFabric) size *= 1.0;
+        else if (isWindow) size *= 0.82;
+        else size *= 0.65;
+        size *= mix(1.22, 0.7, smoothstep(35.0, 240.0, depth));
+        gl_PointSize = clamp(size, isLandmark ? 1.1 : 0.8, isLandmark ? 11.0 : 7.5);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -750,8 +750,8 @@ async function buildCityPoints(city, mobile) {
     if (!b.name && h < 18 && Math.random() > 0.5) continue;
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
-      windows: h > 20,
-      scatter: 0.065,
+      windows: h > 18,
+      scatter: 0.075,
       landmark: false,
     });
   }
@@ -764,7 +764,7 @@ async function buildCityPoints(city, mobile) {
     const pitch = 16;
     for (let bx = -cols; bx <= cols; bx++) {
       for (let bz = -rows; bz <= rows; bz++) {
-        if (rand() > 0.72) continue;
+        if (rand() > 0.78) continue;
         const x = bx * pitch + (rand() - 0.5) * 4;
         const z = bz * pitch + (rand() - 0.5) * 4;
         if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 5)) continue;
@@ -782,7 +782,7 @@ async function buildCityPoints(city, mobile) {
             [x - w / 2, z + depth / 2],
           ],
           h,
-          { windows: h > 24, scatter: 0.05, landmark: false }
+          { windows: h > 22, scatter: 0.06, landmark: false }
         );
       }
     }
