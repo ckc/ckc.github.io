@@ -7,21 +7,22 @@ import * as THREE from "three";
 
 const THEMES = {
   toronto: {
-    clear: 0x05080f,
-    fogNear: 35,
-    fogFar: 240,
-    base: new THREE.Color(0x9eb6d0), // cool lake / steel
-    signal: new THREE.Color(0x6ec8f0),
+    clear: 0x050506,
+    fogNear: 55,
+    fogFar: 320,
+    // Ethan-like near-white structure; cool signal only as sparse accent
+    base: new THREE.Color(0xe6e8ec),
+    signal: new THREE.Color(0xff5c21),
     water: 0x0a1520,
     dataUrl: "./data/toronto.json",
     label: "TORONTO",
   },
   hongkong: {
-    clear: 0x0a0608,
-    fogNear: 30,
-    fogFar: 220,
-    base: new THREE.Color(0xe0b090), // warm harbour neon
-    signal: new THREE.Color(0xff6a2a),
+    clear: 0x050506,
+    fogNear: 50,
+    fogFar: 300,
+    base: new THREE.Color(0xe8e4de),
+    signal: new THREE.Color(0xff5c21),
     water: 0x0a0e16,
     dataUrl: "./data/hongkong.json",
     label: "HONG KONG",
@@ -69,64 +70,69 @@ class PointBuilder {
     }
   }
 
-  /** Extrude a building footprint like Ethan's façade sampler. */
-  building(ring, h, { windows = true, scatter = 0.22, landmark = false } = {}) {
+  /** Extrude a building footprint — edge-first like Ethan (crisp wire lines, light face fill). */
+  building(ring, h, { windows = true, scatter = 0.12, landmark = false } = {}) {
     const rand = Math.random;
     const dens = this.density;
     const pts = ring.length >= 3 ? ring : null;
     if (!pts) return;
 
     const typeStruct = landmark ? TYPE.landmark : TYPE.structure;
-    const typeWin = landmark ? TYPE.landmark : TYPE.window;
+    const typeWin = TYPE.window;
+    // denser edge spacing = clearer silhouette lines
+    const edgeStep = 0.32 / dens;
+    const floorStep = 0.85 / dens;
 
-    // vertical edges + roof ring + floor rings
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % pts.length];
-      this.line(a[0], 0, a[1], a[0], h, a[1], 0.55 / dens, typeStruct);
-      this.line(a[0], h, a[1], b[0], h, b[1], 0.7 / dens, typeStruct);
-      if (h > 12) {
-        const floors = h > 40 ? 4.2 : 3.5;
-        for (let y = floors; y < h - 1; y += floors) {
-          this.line(a[0], y, a[1], b[0], y, b[1], 1.1 / dens, TYPE.structure);
+      // vertical corner posts (double for sharpness)
+      this.line(a[0], 0, a[1], a[0], h, a[1], edgeStep, typeStruct);
+      this.line(a[0] + 0.04, 0, a[1] + 0.04, a[0] + 0.04, h, a[1] + 0.04, edgeStep * 1.1, typeStruct);
+      // roof edge
+      this.line(a[0], h, a[1], b[0], h, b[1], edgeStep, typeStruct);
+      // floor belts
+      if (h > 10) {
+        const floors = h > 40 ? 4.0 : 3.2;
+        for (let y = floors; y < h - 0.8; y += floors) {
+          this.line(a[0], y, a[1], b[0], y, b[1], floorStep, TYPE.structure);
         }
       }
-      // window columns
       const edgeLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (windows && edgeLen > 2) {
-        const cols = Math.max(2, Math.round(edgeLen / 1.7));
+      // sparse window columns (accent only — not muddy orange walls)
+      if (windows && edgeLen > 2.2) {
+        const cols = Math.max(2, Math.round(edgeLen / 2.0));
         for (let c = 1; c < cols; c++) {
           const t = c / cols;
           const x = a[0] + (b[0] - a[0]) * t;
           const z = a[1] + (b[1] - a[1]) * t;
-          this.line(x, 1.2, z, x, h - 1, z, 1.25 / dens, typeWin);
+          this.line(x, 1.4, z, x, h - 1.2, z, 1.5 / dens, typeWin);
         }
       }
-      // scatter points on façade face
+      // light face scatter — keep edges dominant
       const count = Math.round(edgeLen * h * scatter * dens);
       for (let k = 0; k < count; k++) {
         const t = rand();
         const y = rand() * h;
-        this.push(a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t, y > 3 && windows ? typeWin : typeStruct);
+        const isWin = windows && y > 4 && rand() > 0.72;
+        this.push(a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t, isWin ? typeWin : typeStruct);
       }
     }
 
-    // roof fill
     const xs = pts.map((p) => p[0]);
     const zs = pts.map((p) => p[1]);
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const minZ = Math.min(...zs);
     const maxZ = Math.max(...zs);
-    const roofN = Math.round((maxX - minX) * (maxZ - minZ) * 0.08 * dens);
+    const roofN = Math.round((maxX - minX) * (maxZ - minZ) * 0.045 * dens);
     for (let i = 0; i < roofN; i++) {
       this.push(minX + rand() * (maxX - minX), h, minZ + rand() * (maxZ - minZ), typeStruct);
     }
-    // antenna on tall buildings
-    if (h > 70 && rand() > 0.45) {
+    if (h > 70 && rand() > 0.4) {
       const cx = (minX + maxX) / 2;
       const cz = (minZ + maxZ) / 2;
-      this.line(cx, h, cz, cx, h + 5 + rand() * 10, cz, 0.45 / dens, TYPE.landmark);
+      this.line(cx, h, cz, cx, h + 5 + rand() * 10, cz, 0.3 / dens, TYPE.landmark);
     }
   }
 
@@ -178,7 +184,7 @@ function createPointMaterial(theme) {
       uBase: { value: theme.base.clone() },
       uSignal: { value: theme.signal.clone() },
       uIntro: { value: 0 },
-      uSize: { value: 1.15 },
+      uSize: { value: 1.55 },
       uPointer: { value: new THREE.Vector2(10, 10) },
       uGlow: { value: 0 },
       uAspect: { value: 1 },
@@ -208,15 +214,16 @@ function createPointMaterial(theme) {
       varying float vAlpha;
 
       float fogFactor(float depth) {
-        return 1.0 - smoothstep(uFogNear, uFogFar, depth);
+        // gentler fog so edges stay readable
+        return 1.0 - smoothstep(uFogNear, uFogFar, depth) * 0.72;
       }
       float distanceGain(float depth) {
-        return mix(1.0, 1.75, smoothstep(120.0, 420.0, depth));
+        return mix(1.15, 1.9, smoothstep(100.0, 380.0, depth));
       }
 
       void main() {
         vec3 p = position;
-        float k = clamp((uIntro - aDelay) / 0.45, 0.0, 1.0);
+        float k = clamp((uIntro - aDelay) / 0.4, 0.0, 1.0);
         k = 1.0 - pow(1.0 - k, 3.0);
         p.y *= k;
 
@@ -224,13 +231,14 @@ function createPointMaterial(theme) {
         bool isHorizon = aType > 4.5 && aType < 5.5;
         bool isLandmark = aType > 5.5;
         bool isWindow = aType > 0.5 && aType < 1.5;
+        bool isGround = aType > 1.5 && aType < 2.5;
+        bool isStructure = aType < 0.5 || isLandmark;
 
         if (isWater) {
-          p.y += sin(p.x * 0.2 + uTime * 1.05) * 0.2
-               + sin(p.z * 0.45 - uTime * 0.65) * 0.16;
+          p.y += sin(p.x * 0.2 + uTime * 1.05) * 0.16
+               + sin(p.z * 0.45 - uTime * 0.65) * 0.12;
         }
 
-        // hover highlight near selected building
         float hover = 0.0;
         if (uHoverAmt > 0.01) {
           float hd = distance(p.xz, uHover.xy);
@@ -245,27 +253,32 @@ function createPointMaterial(theme) {
         vec2 sp = gl_Position.xy / max(gl_Position.w, 0.0001);
         float glow = (1.0 - smoothstep(0.0, 0.1, length((sp - uPointer) * vec2(uAspect, 1.0)))) * uGlow;
 
+        // Ethan-like: bright white structure, sparse warm accents
         float baseA =
-          aType < 0.5 ? 0.72 :
-          isWindow ? 0.28 + 0.12 * sin(uTime * 1.3 + aRand * 30.0) :
-          aType < 2.5 ? 0.22 :
-          isWater ? 0.14 + 0.1 * sin(uTime * 2.0 + aRand * 40.0) :
-          isHorizon ? 0.12 :
-          isLandmark ? 0.85 : 0.35;
+          isStructure ? 0.95 :
+          isWindow ? 0.42 + 0.18 * sin(uTime * 1.2 + aRand * 28.0) :
+          isGround ? 0.28 :
+          isWater ? 0.18 + 0.08 * sin(uTime * 2.0 + aRand * 40.0) :
+          isHorizon ? 0.16 : 0.5;
 
         vec3 col = uBase;
-        if (isWindow) col = mix(uBase, uSignal, 0.55 + 0.35 * aRand);
-        if (isLandmark) col = mix(uBase, uSignal, 0.75);
-        if (isWater) col = mix(uBase, vec3(0.35, 0.55, 0.75), 0.5);
-        col = mix(col, uSignal, clamp(glow * 0.9 + hover * 0.85, 0.0, 1.0));
+        if (isWindow) col = mix(uBase, uSignal, 0.7 + 0.25 * aRand);
+        if (isLandmark) col = mix(uBase, vec3(1.0), 0.35);
+        if (isWater) col = mix(uBase, vec3(0.55, 0.7, 0.9), 0.35);
+        if (isGround) col = mix(uBase, vec3(0.7), 0.2);
+        col = mix(col, uSignal, clamp(glow * 0.75 + hover * 0.7, 0.0, 1.0));
 
-        vColor = col * (0.55 + 0.45 * fogFactor(depth)) * distanceGain(depth);
-        vAlpha = baseA * fogFactor(depth) * k;
-        vAlpha = clamp(vAlpha + glow * 0.35 + hover * 0.4, 0.0, 1.0);
+        vColor = col * (0.78 + 0.35 * fogFactor(depth)) * distanceGain(depth);
+        vAlpha = clamp(baseA * fogFactor(depth) * k + glow * 0.25 + hover * 0.3, 0.0, 1.0);
 
-        float size = uSize * uPixelRatio * (isLandmark ? 1.35 : isWindow ? 1.05 : 0.95);
-        size *= mix(1.2, 0.55, smoothstep(30.0, 220.0, depth));
-        gl_PointSize = clamp(size, 0.6, 9.0);
+        float size = uSize * uPixelRatio;
+        if (isLandmark) size *= 1.45;
+        else if (isStructure) size *= 1.2;
+        else if (isWindow) size *= 0.95;
+        else size *= 0.75;
+        // keep distant edges visible (Ethan's distanceGain trick)
+        size *= mix(1.35, 0.75, smoothstep(40.0, 260.0, depth));
+        gl_PointSize = clamp(size, 1.0, 11.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -274,8 +287,10 @@ function createPointMaterial(theme) {
       void main() {
         vec2 c = gl_PointCoord - 0.5;
         float r = length(c);
-        if (r > 0.5) discard;
-        float a = smoothstep(0.5, 0.08, r);
+        if (r > 0.48) discard;
+        // tighter core = clearer lines, less blurry haze
+        float a = smoothstep(0.48, 0.12, r);
+        a *= a;
         gl_FragColor = vec4(vColor, vAlpha * a);
       }
     `,
@@ -568,15 +583,15 @@ async function buildCityPoints(city, mobile) {
     const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
     builder.building(ring, h, {
       windows: h > 14,
-      scatter: city === "hongkong" ? 0.24 : 0.2,
+      scatter: city === "hongkong" ? 0.11 : 0.09,
       landmark: false,
     });
   }
 
-  // Extra HK density strips (canyon feel)
+  // Extra HK density strips (canyon feel) — edge-first
   if (city === "hongkong") {
     const rand = mulberry32(99);
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 55; i++) {
       const x = (rand() - 0.5) * 110;
       const z = (rand() - 0.5) * 90;
       if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 4)) continue;
@@ -591,7 +606,7 @@ async function buildCityPoints(city, mobile) {
           [x - w / 2, z + w / 2],
         ],
         h,
-        { windows: true, scatter: 0.22, landmark: false }
+        { windows: true, scatter: 0.1, landmark: false }
       );
     }
   }
