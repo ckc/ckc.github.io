@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-city="toronto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jack Chan — Data Center Ops · Toronto & Hong Kong</title>
+  <meta name="description" content="Jack Chan (K.C.) — data center technician and infra automation advocate spanning DigitalOcean, AWS, Microsoft, and AMD. Toronto and Hong Kong." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="city-bg" aria-hidden="true">
+    <div class="city-bg__layer city-bg__layer--toronto"></div>
+    <div class="city-bg__layer city-bg__layer--hongkong"></div>
+    <div class="city-bg__scrim"></div>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top">Jack Chan</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#story">Story</a>
+      <a href="#work">Work</a>
+      <a href="projects.html">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="city-switch" role="group" aria-label="City theme">
+      <button type="button" class="city-chip" data-set-city="toronto" aria-pressed="true">
+        <span class="city-chip__host">toronto</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
+      </button>
+      <button type="button" class="city-chip" data-set-city="hongkong" aria-pressed="false">
+        <span class="city-chip__host">hongkong</span><span class="city-chip__dot">.</span><span class="city-chip__domain">website.com</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="hero__city-label" data-city-label>Toronto</p>
+      <h1 class="hero__name">Jack Chan</h1>
+      <p class="hero__tagline">I keep cloud racks alive — from Victoria Harbour to Lake Ontario.</p>
+      <p class="hero__support">
+        Data center ops across DigitalOcean, AWS, Microsoft, and AMD. Infra automation practitioner spanning Hong Kong and Toronto.
+      </p>
+      <div class="hero__cta">
+        <a class="btn btn--primary" href="#work">Selected work</a>
+        <a class="btn btn--ghost" href="#contact">Get in touch</a>
+      </div>
+    </section>
+
+    <section class="story" id="story">
+      <h2>The racks never sleep. Neither does the work behind them.</h2>
+      <div class="story__prose">
+        <p>
+          My first production rackdown was in Hong Kong — an AWS cluster where minutes mattered and the SLA was the only scoreboard that counted.
+          Four years of host deployment, ToR networking, DWDM, and rack lifecycle work taught me how physical metal becomes a cloud.
+        </p>
+        <p>
+          After Hong Kong I moved to Canada: Microsoft data center ops, Dell field support (including Air Canada’s Win10 upgrade),
+          a stretch on AMD’s DCGPU systems in Markham, and now DigitalOcean in Toronto — still hands-on with infrastructure,
+          still writing the little tools that make ops faster.
+        </p>
+        <p>
+          I build Tampermonkey helpers, shell pipelines, and self-service panels so technicians spend less time hunting commands
+          and more time fixing the fleet. Spine-leaf fabrics, bare metal to hypervisor netflow, CI packaging —
+          the boring details that keep the internet boringly reliable.
+        </p>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Highlights">
+      <div class="stat">
+        <p class="stat__value">7+</p>
+        <p class="stat__label">Years in data centers</p>
+      </div>
+      <div class="stat">
+        <p class="stat__value">4</p>
+        <p class="stat__label">Hyperscale &amp; cloud shops</p>
+      </div>
+      <div class="stat">
+        <p class="stat__value">2</p>
+        <p class="stat__label">Home cities</p>
+      </div>
+      <div class="stat">
+        <p class="stat__value">2</p>
+        <p class="stat__label">Nonprofit side projects</p>
+      </div>
+    </section>
+
+    <section class="provenance">
+      <div>
+        <h3>Shops I’ve worked</h3>
+        <ul class="logo-list">
+          <li>DigitalOcean</li>
+          <li>AWS</li>
+          <li>Microsoft</li>
+          <li>AMD</li>
+          <li>Dell / AVASO</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where I’ve been</h3>
+        <ul class="logo-list">
+          <li>Toronto, ON</li>
+          <li>Hong Kong</li>
+          <li>Markham, ON</li>
+          <li>Bristol, UK</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="work" id="work">
+      <div class="section-head">
+        <h2>Selected work</h2>
+        <a class="text-link" href="projects.html">All projects →</a>
+      </div>
+      <ol class="work-list">
+        <li class="work-item">
+          <div class="work-item__meta">
+            <span class="work-item__role">Data Center Technician</span>
+            <span class="work-item__when">2025–now</span>
+          </div>
+          <h3>DigitalOcean · Toronto</h3>
+          <p>Hands-on cloud infrastructure ops in Toronto — keeping DigitalOcean’s AI-native platform reliable at the metal layer.</p>
+        </li>
+        <li class="work-item">
+          <div class="work-item__meta">
+            <span class="work-item__role">DCGPU System Eng</span>
+            <span class="work-item__when">2025</span>
+          </div>
+          <h3>AMD · Markham</h3>
+          <p>GPU systems engineering for data center platforms — bridging hardware bring-up and production readiness.</p>
+        </li>
+        <li class="work-item">
+          <div class="work-item__meta">
+            <span class="work-item__role">Data Center Technician</span>
+            <span class="work-item__when">2018–2022</span>
+          </div>
+          <h3>AWS · Hong Kong</h3>
+          <p>
+            Host deployment and repair, ToR and DWDM networking, rack deploy/decommission, and production rackdown response within SLA.
+            Built Tampermonkey tooling to auto-generate internal ops commands.
+          </p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="side">
+      <h2>Built because I needed it</h2>
+      <div class="side-grid">
+        <article class="side-card">
+          <h3>MyTAG</h3>
+          <p>Auto-generated timetables for universities and academies in Hong Kong — a nonprofit side project for students drowning in schedule chaos.</p>
+        </article>
+        <article class="side-card">
+          <h3>MyDSE</h3>
+          <p>Course selection helper keyed to HKDSE scores — helping students map exam results to university program choices.</p>
+        </article>
+        <article class="side-card">
+          <h3>Ops tooling</h3>
+          <p>Shell, PHP, Rails, and browser userscripts that turn tribal knowledge into one-click procedures for DC techs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <h2>Building something in the racks — or between cities?</h2>
+      <p>
+        Tips on infra automation, DC tooling, collaboration ideas, or just saying hi from Toronto or Hong Kong.
+        I read everything.
+      </p>
+      <div class="contact__links">
+        <a class="btn btn--primary" href="https://linkedin.com/in/imckc" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn btn--ghost" href="https://github.com/ckc" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn--ghost" href="https://ckc.github.io" target="_blank" rel="noopener">Blog</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><span data-city-label>Toronto</span> · Hong Kong · Glocal</p>
+    <p class="site-footer__fine">© <span id="year"></span> Jack Chan (K.C.)</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
