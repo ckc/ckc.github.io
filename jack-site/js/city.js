@@ -36,9 +36,9 @@ function transitRoutes(city) {
   if (city === "hongkong") {
     return [
       {
-        // harbour ferry / Tsim Sha Tsui ↔ Central band
+        // harbour ferry — surface only
         name: "Star Ferry",
-        speed: 0.12,
+        speed: 0.11,
         cars: 2,
         pts: [
           [-40, 0.4, 42],
@@ -48,28 +48,28 @@ function transitRoutes(city) {
         ],
       },
       {
-        // Island-side MTR-ish corridor
-        name: "MTR Island",
-        speed: 0.18,
-        cars: 3,
+        // HK Tramways — Island north shore (Kennedy → Causeway)
+        name: "HK Tram West",
+        speed: 0.09,
+        cars: 2,
         pts: [
-          [-55, 0.5, -18],
-          [-25, 0.5, -12],
-          [5, 0.5, -8],
-          [35, 0.5, -14],
-          [55, 0.5, -22],
+          [-58, 0.55, -6],
+          [-35, 0.55, -4],
+          [-12, 0.55, -2],
+          [8, 0.55, -3],
+          [28, 0.55, -6],
         ],
       },
       {
-        // Kowloon corridor past ICC
-        name: "MTR Kowloon",
-        speed: 0.15,
+        // HK Tramways — east toward North Point
+        name: "HK Tram East",
+        speed: 0.08,
         cars: 2,
         pts: [
-          [-20, 0.5, 50],
-          [5, 0.5, 42],
-          [28, 0.5, 36],
-          [50, 0.5, 30],
+          [10, 0.55, -4],
+          [28, 0.55, -8],
+          [45, 0.55, -14],
+          [62, 0.55, -22],
         ],
       },
     ];
