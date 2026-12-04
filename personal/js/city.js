@@ -7,22 +7,24 @@ import * as THREE from "three";
 
 const THEMES = {
   toronto: {
-    clear: 0x05070c,
-    fogNear: 40,
-    fogFar: 280,
-    base: new THREE.Color(0x8fa4bc),
-    signal: new THREE.Color(0x5eb8e8),
+    clear: 0x05080f,
+    fogNear: 35,
+    fogFar: 240,
+    base: new THREE.Color(0x9eb6d0), // cool lake / steel
+    signal: new THREE.Color(0x6ec8f0),
     water: 0x0a1520,
     dataUrl: "./data/toronto.json",
+    label: "TORONTO",
   },
   hongkong: {
-    clear: 0x08050a,
-    fogNear: 35,
-    fogFar: 260,
-    base: new THREE.Color(0xc4a890),
-    signal: new THREE.Color(0xff5c21),
+    clear: 0x0a0608,
+    fogNear: 30,
+    fogFar: 220,
+    base: new THREE.Color(0xe0b090), // warm harbour neon
+    signal: new THREE.Color(0xff6a2a),
     water: 0x0a0e16,
     dataUrl: "./data/hongkong.json",
+    label: "HONG KONG",
   },
 };
 
@@ -290,62 +292,311 @@ function ringFromBuilding(b) {
   ];
 }
 
-function isLandmarkName(name = "") {
-  const n = name.toLowerCase();
-  return (
-    n.includes("cn tower") ||
-    n.includes("first canadian") ||
-    n.includes("scotia plaza") ||
-    n.includes("international finance") ||
-    n.includes("bank of china") ||
-    n.includes("中銀") ||
-    n.includes("金融中心") ||
-    n.includes("central plaza") ||
-    n.includes("中環廣場") ||
-    n.includes("the center") ||
-    n.includes("中環中心")
-  );
+/** Dense cylinder of points (shaft / pod). */
+function pointCylinder(builder, x, z, y0, y1, radius, type, dens, rings = 10) {
+  const h = y1 - y0;
+  const rows = Math.max(8, Math.round(h * 1.6 * dens));
+  for (let i = 0; i <= rows; i++) {
+    const y = y0 + (h * i) / rows;
+    const n = Math.max(6, Math.round(rings * dens * (0.7 + radius)));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      builder.push(x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, type);
+    }
+  }
+}
+
+function pointBox(builder, x, z, y0, y1, w, d, type, dens, scatter = 0.2) {
+  const ring = [
+    [x - w / 2, z - d / 2],
+    [x + w / 2, z - d / 2],
+    [x + w / 2, z + d / 2],
+    [x - w / 2, z + d / 2],
+  ];
+  builder.building(ring, y1 - y0, { windows: true, scatter, landmark: type === TYPE.landmark });
+  // lift if y0 > 0 by rewriting last points — easier: draw elevated manually
+  if (y0 > 0.5) {
+    // add elevated copy edges
+    for (let i = 0; i < 4; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % 4];
+      builder.line(a[0], y0, a[1], a[0], y1, a[1], 0.5 / dens, type);
+      builder.line(a[0], y1, a[1], b[0], y1, b[1], 0.6 / dens, type);
+    }
+  }
+}
+
+/** Unmistakable CN Tower silhouette. */
+function addCNTower(builder, dens, x = -18, z = 8) {
+  const L = TYPE.landmark;
+  // tripod legs
+  for (let i = 0; i < 3; i++) {
+    const ang = (i / 3) * Math.PI * 2;
+    const lx = x + Math.cos(ang) * 5;
+    const lz = z + Math.sin(ang) * 5;
+    builder.line(lx, 0, lz, x, 22, z, 0.4 / dens, L);
+    for (let t = 0; t < 18 * dens; t++) {
+      const u = t / (18 * dens);
+      builder.push(lx + (x - lx) * u + (Math.random() - 0.5) * 0.3, 22 * u, lz + (z - lz) * u + (Math.random() - 0.5) * 0.3, L);
+    }
+  }
+  // main shaft
+  pointCylinder(builder, x, z, 18, 78, 1.1, L, dens, 12);
+  pointCylinder(builder, x, z, 78, 92, 0.7, L, dens, 10);
+  // Skypod disc
+  for (let r = 1.5; r <= 5.2; r += 0.35 / dens) {
+    const n = Math.round(18 + r * 6);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      builder.push(x + Math.cos(a) * r, 94, z + Math.sin(a) * r, L);
+      builder.push(x + Math.cos(a) * r, 97, z + Math.sin(a) * r, L);
+    }
+  }
+  pointCylinder(builder, x, z, 97, 108, 1.6, L, dens, 14);
+  // antenna needle — the skyline signature
+  pointCylinder(builder, x, z, 108, 168, 0.28, L, dens, 7);
+  builder.line(x, 168, z, x, 178, z, 0.35 / dens, L);
+  return { x, y: 178, z, name: "CN Tower", h: 178 };
+}
+
+function addRogersDome(builder, dens, x = -36, z = 18) {
+  const L = TYPE.landmark;
+  // hemisphere dome points
+  for (let i = 0; i < 900 * dens; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = u * Math.PI * 2;
+    const phi = v * Math.PI * 0.5;
+    const r = 12;
+    builder.push(
+      x + Math.cos(theta) * Math.sin(phi) * r,
+      Math.cos(phi) * r * 0.85,
+      z + Math.sin(theta) * Math.sin(phi) * r,
+      L
+    );
+  }
+  return { x, y: 14, z, name: "Rogers Centre", h: 14 };
+}
+
+function addFirstCanadianPlace(builder, dens, x = 10, z = -14) {
+  const L = TYPE.landmark;
+  // tall white slab — Toronto's classic flat-top bank tower
+  const w = 11;
+  const d = 11;
+  const h = 118;
+  const ring = [
+    [x - w / 2, z - d / 2],
+    [x + w / 2, z - d / 2],
+    [x + w / 2, z + d / 2],
+    [x - w / 2, z + d / 2],
+  ];
+  builder.building(ring, h, { windows: true, scatter: 0.14, landmark: true });
+  // crown bar
+  for (let i = 0; i < 80 * dens; i++) {
+    builder.push(x + (Math.random() - 0.5) * 9, h + 1 + Math.random() * 2, z + (Math.random() - 0.5) * 9, L);
+  }
+  return { x, y: h + 4, z, name: "First Canadian Place", h };
+}
+
+function addTDCentre(builder, dens) {
+  const towers = [
+    [ -4, -28, 78, 9 ],
+    [ 6, -34, 64, 8 ],
+    [ -10, -36, 52, 7 ],
+  ];
+  towers.forEach(([x, z, h, w]) => {
+    builder.building(
+      [
+        [x - w / 2, z - w / 2],
+        [x + w / 2, z - w / 2],
+        [x + w / 2, z + w / 2],
+        [x - w / 2, z + w / 2],
+      ],
+      h,
+      { windows: true, scatter: 0.12, landmark: true }
+    );
+  });
+}
+
+function addIFC(builder, dens) {
+  // Twin IFC towers — HK Central signature
+  const t1 = { x: -14, z: -8, w: 10, h: 155 };
+  const t2 = { x: 0, z: -2, w: 8, h: 128 };
+  for (const t of [t1, t2]) {
+    builder.building(
+      [
+        [t.x - t.w / 2, t.z - t.w / 2],
+        [t.x + t.w / 2, t.z - t.w / 2],
+        [t.x + t.w / 2, t.z + t.w / 2],
+        [t.x - t.w / 2, t.z + t.w / 2],
+      ],
+      t.h,
+      { windows: true, scatter: 0.13, landmark: true }
+    );
+    pointCylinder(builder, t.x, t.z, t.h, t.h + 12, 0.25, TYPE.landmark, dens, 6);
+  }
+  return [
+    { x: t1.x, y: t1.h + 12, z: t1.z, name: "IFC Two", h: t1.h },
+    { x: t2.x, y: t2.h + 8, z: t2.z, name: "IFC One", h: t2.h },
+  ];
+}
+
+function addBankOfChina(builder, dens, x = 22, z = -12) {
+  const L = TYPE.landmark;
+  // Faceted tapering stages + X braces — unmistakable BoC
+  const stages = [
+    { y: 0, w: 16, h: 28 },
+    { y: 28, w: 13, h: 28 },
+    { y: 56, w: 10, h: 26 },
+    { y: 82, w: 7, h: 22 },
+    { y: 104, w: 4.5, h: 18 },
+  ];
+  stages.forEach((s) => {
+    const ring = [
+      [x - s.w / 2, z - s.w / 2],
+      [x + s.w / 2, z - s.w / 2],
+      [x + s.w / 2, z + s.w / 2],
+      [x - s.w / 2, z + s.w / 2],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % 4];
+      builder.line(a[0], s.y, a[1], a[0], s.y + s.h, a[1], 0.45 / dens, L);
+      builder.line(a[0], s.y + s.h, a[1], b[0], s.y + s.h, b[1], 0.5 / dens, L);
+      const edge = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = Math.round(edge * s.h * 0.12 * dens);
+      for (let k = 0; k < n; k++) {
+        const t = Math.random();
+        builder.push(a[0] + (b[0] - a[0]) * t, s.y + Math.random() * s.h, a[1] + (b[1] - a[1]) * t, L);
+      }
+    }
+  });
+  // X bracing
+  builder.line(x - 7, 20, z - 7, x + 7, 100, z + 7, 0.4 / dens, L);
+  builder.line(x + 7, 20, z - 7, x - 7, 100, z + 7, 0.4 / dens, L);
+  builder.line(x - 7, 20, z + 7, x + 7, 100, z - 7, 0.4 / dens, L);
+  builder.line(x + 7, 20, z + 7, x - 7, 100, z - 7, 0.4 / dens, L);
+  pointCylinder(builder, x, z, 122, 138, 0.3, L, dens, 6);
+  return { x, y: 138, z, name: "Bank of China Tower", h: 138 };
+}
+
+function addHKRidge(builder, dens) {
+  // mountain silhouette behind the harbour
+  for (let i = 0; i < 700 * dens; i++) {
+    const x = (Math.random() - 0.5) * 160;
+    const z = -78 - Math.random() * 25;
+    const y = 6 + Math.random() * 28 * Math.exp(-(x * x) / 5000);
+    builder.push(x, y, z, TYPE.horizon);
+  }
+}
+
+function addCityHall(builder, dens, x = 32, z = -6) {
+  // twin curved slabs + saucer
+  const L = TYPE.landmark;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 220 * dens; i++) {
+      const a = Math.random() * Math.PI * 0.9 - 0.2;
+      const r = 4 + Math.random() * 1.2;
+      const y = Math.random() * (side < 0 ? 28 : 22);
+      builder.push(x + side * 3 + Math.cos(a) * r, y, z + Math.sin(a) * r * 0.7, L);
+    }
+  }
+  for (let i = 0; i < 120 * dens; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random() * 5;
+    builder.push(x + Math.cos(a) * r, 2 + Math.random() * 1.5, z + 3 + Math.sin(a) * r, L);
+  }
 }
 
 async function buildCityPoints(city, mobile) {
   const theme = THEMES[city];
-  const dens = mobile ? 0.55 : 1;
+  const dens = mobile ? 0.6 : 1.05;
   const res = await fetch(theme.dataUrl);
   if (!res.ok) throw new Error(`Failed to load ${theme.dataUrl}`);
   const data = await res.json();
 
   const builder = new PointBuilder(dens);
-  builder.groundGrid(95, mobile ? 10 : 7);
-  builder.waterPlane(55, 105, 200, dens);
-  builder.horizon(160, mobile ? 80 : 140);
+  const FIT = 0.48; // pull OSM fabric into camera-readable core
+  const MAX_R = 72;
 
-  const beacons = [];
+  builder.groundGrid(88, mobile ? 9 : 6);
+  if (city === "toronto") {
+    builder.waterPlane(42, 95, 180, dens); // Lake Ontario south
+  } else {
+    builder.waterPlane(38, 88, 180, dens); // Victoria Harbour band
+    addHKRidge(builder, dens);
+  }
+  builder.horizon(150, mobile ? 70 : 120);
+
+  // --- Hand-built icons first (readable silhouettes) ---
+  let beacons = [];
+  if (city === "toronto") {
+    beacons.push(addCNTower(builder, dens));
+    beacons.push(addFirstCanadianPlace(builder, dens));
+    addRogersDome(builder, dens);
+    addTDCentre(builder, dens);
+    addCityHall(builder, dens);
+    beacons.push({ x: -4, y: 80, z: -28, name: "TD Centre", h: 78 });
+  } else {
+    beacons.push(...addIFC(builder, dens));
+    beacons.push(addBankOfChina(builder, dens));
+  }
+
+  // Clear exclusion zones around icons so OSM doesn't blur them
+  const exclude =
+    city === "toronto"
+      ? [
+          [-18, 8, 16],
+          [10, -14, 14],
+          [-36, 18, 16],
+          [-4, -30, 18],
+        ]
+      : [
+          [-14, -8, 16],
+          [0, -2, 12],
+          [22, -12, 16],
+        ];
+
   const buildings = data.buildings || [];
-
   for (const b of buildings) {
-    const ring = ringFromBuilding(b);
-    const landmark = isLandmarkName(b.name) || b.h > 110;
-    builder.building(ring, b.h, {
-      windows: b.h > 18,
-      scatter: landmark ? 0.16 : b.h > 40 ? 0.2 : 0.28,
-      landmark,
+    const cx = ((b.x0 + b.x1) / 2) * FIT;
+    const cz = ((b.z0 + b.z1) / 2) * FIT;
+    if (Math.hypot(cx, cz) > MAX_R) continue;
+    if (exclude.some(([ex, ez, r]) => Math.hypot(cx - ex, cz - ez) < r)) continue;
+    const h = Math.min(b.h * FIT * 1.05, city === "toronto" ? 62 : 78);
+    if (h < 6) continue;
+    const ring = ringFromBuilding(b).map(([x, z]) => [x * FIT, z * FIT]);
+    builder.building(ring, h, {
+      windows: h > 14,
+      scatter: city === "hongkong" ? 0.24 : 0.2,
+      landmark: false,
     });
   }
 
-  // Pick beacon anchors: tallest named
-  const named = buildings.filter((b) => b.name).sort((a, b) => b.h - a.h);
-  for (const b of named) {
-    if (beacons.length >= 3) break;
-    const cx = (b.x0 + b.x1) / 2;
-    const cz = (b.z0 + b.z1) / 2;
-    if (beacons.some((p) => Math.hypot(p.x - cx, p.z - cz) < 18)) continue;
-    beacons.push({ x: cx, y: b.h + 2, z: cz, name: b.name, h: b.h });
-  }
-  while (beacons.length < 3 && buildings[beacons.length]) {
-    const b = buildings[beacons.length];
-    beacons.push({ x: (b.x0 + b.x1) / 2, y: b.h + 2, z: (b.z0 + b.z1) / 2, name: b.name || "Tower", h: b.h });
+  // Extra HK density strips (canyon feel)
+  if (city === "hongkong") {
+    const rand = mulberry32(99);
+    for (let i = 0; i < 70; i++) {
+      const x = (rand() - 0.5) * 110;
+      const z = (rand() - 0.5) * 90;
+      if (exclude.some(([ex, ez, r]) => Math.hypot(x - ex, z - ez) < r + 4)) continue;
+      if (z > 40) continue;
+      const w = 3 + rand() * 5;
+      const h = 28 + rand() * 55;
+      builder.building(
+        [
+          [x - w / 2, z - w / 2],
+          [x + w / 2, z - w / 2],
+          [x + w / 2, z + w / 2],
+          [x - w / 2, z + w / 2],
+        ],
+        h,
+        { windows: true, scatter: 0.22, landmark: false }
+      );
+    }
   }
 
+  beacons = beacons.slice(0, 3);
   return { geometry: builder.toGeometry(), beacons, count: builder.types.length };
 }
 
@@ -355,10 +606,86 @@ function lerp(a, b, t) {
 function smoothstep(t) {
   return t * t * (3 - 2 * t);
 }
-function sectionProgress() {
-  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  if (maxScroll <= 0) return 0;
-  return Math.min(1, Math.max(0, window.scrollY / maxScroll));
+function lerpVec3(a, b, t) {
+  return new THREE.Vector3(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
+}
+
+/**
+ * Three canonical city angles (like ethanmckanna.com), keyed to scroll sections:
+ * 0 Intro  — street / three-quarter skyline
+ * 1 Work   — mid orbit past landmarks + beacons
+ * 2 Contact — high isometric / bird's-eye
+ */
+function cityShots(city) {
+  if (city === "hongkong") {
+    return [
+      {
+        // street / harbour approach — IFC + BoC readable
+        pos: new THREE.Vector3(48, 18, 78),
+        look: new THREE.Vector3(-4, 42, -6),
+        fov: 40,
+      },
+      {
+        // side orbit through Central canyon
+        pos: new THREE.Vector3(-62, 36, 28),
+        look: new THREE.Vector3(8, 48, -8),
+        fov: 38,
+      },
+      {
+        // high isometric over harbour + ridge
+        pos: new THREE.Vector3(28, 118, 96),
+        look: new THREE.Vector3(0, 20, -10),
+        fov: 42,
+      },
+    ];
+  }
+  return [
+    {
+      // street three-quarter — CN Tower + Rogers + financial core
+      pos: new THREE.Vector3(42, 16, 72),
+      look: new THREE.Vector3(-8, 48, 0),
+      fov: 40,
+    },
+    {
+      // mid orbit facing CN / FCP / TD
+      pos: new THREE.Vector3(-58, 34, 36),
+      look: new THREE.Vector3(4, 52, -8),
+      fov: 38,
+    },
+    {
+      // high isometric over Lake Ontario edge
+      pos: new THREE.Vector3(22, 112, 92),
+      look: new THREE.Vector3(-6, 18, -4),
+      fov: 42,
+    },
+  ];
+}
+
+/** Map scroll to continuous progress across 3 shots (0 → 2). */
+function scrollShotProgress() {
+  const sections = Array.from(document.querySelectorAll("[data-scene]"));
+  if (!sections.length) {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    return maxScroll <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll)) * 2;
+  }
+  // Use Intro (0), Work (2), Contact (last) as the three angle anchors
+  const anchors = [];
+  const intro = sections.find((s) => s.id === "index") || sections[0];
+  const work = sections.find((s) => s.id === "work") || sections[Math.min(2, sections.length - 1)];
+  const contact = sections.find((s) => s.id === "contact") || sections[sections.length - 1];
+  [intro, work, contact].forEach((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    anchors.push(top);
+  });
+  const y = window.scrollY + window.innerHeight * 0.35;
+  if (y <= anchors[0]) return 0;
+  if (y >= anchors[2]) return 2;
+  if (y <= anchors[1]) {
+    const t = (y - anchors[0]) / Math.max(1, anchors[1] - anchors[0]);
+    return smoothstep(Math.min(1, Math.max(0, t)));
+  }
+  const t = (y - anchors[1]) / Math.max(1, anchors[2] - anchors[1]);
+  return 1 + smoothstep(Math.min(1, Math.max(0, t)));
 }
 
 export function createEngine({ root, canvas, reducedMotion = false, mobile = false, city = "toronto" }) {
@@ -397,6 +724,7 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   async function rebuildCity(nextCity) {
     currentCity = nextCity;
     theme = THEMES[nextCity] || THEMES.toronto;
+    shots = cityShots(nextCity);
     renderer.setClearColor(theme.clear, 1);
 
     while (cityRoot.children.length) {
@@ -413,15 +741,18 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     const built = await buildCityPoints(nextCity, mobile);
     beaconAnchors = built.beacons.map((b) => new THREE.Vector3(b.x, b.y, b.z));
 
-    // Update beacon label text from real building names
     built.beacons.forEach((b, i) => {
       const el = root.querySelectorAll("[data-beacon-text]")[i];
-      if (el && b.name) {
-        // Shorten bilingual names
-        const short = b.name.split(" ").slice(0, 4).join(" ").replace(/國際金融中心二期\s*/, "IFC Two · ").replace(/中銀大廈\s*/, "");
-        el.textContent = short.length > 28 ? short.slice(0, 26) + "…" : short;
-      }
+      if (el && b.name) el.textContent = b.name;
     });
+
+    const coord = document.querySelector("[data-city-coords]");
+    if (coord) {
+      coord.textContent =
+        nextCity === "hongkong" ? "22.2819°N 114.1589°E" : "43.6426°N 79.3871°W";
+    }
+    const cityName = document.querySelector("[data-city-nameplate]");
+    if (cityName) cityName.textContent = theme.label;
 
     points = new THREE.Points(built.geometry, material);
     cityRoot.add(points);
@@ -466,23 +797,33 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     if (e.target.closest?.("[data-project-row]")) activeProject = -1;
   });
 
-  let smooth = 0;
+  let smoothShot = 0;
   let raf = 0;
   const clock = new THREE.Clock();
+  let shots = cityShots(city);
 
-  function updateCamera(t) {
-    const p = smoothstep(t);
-    const angle = lerp(-0.7, 2.0, p);
-    const radius = lerp(118, 55, p);
-    const height = lerp(22, 72, p);
-    const lookY = lerp(14, 36, p);
-    const cx = Math.sin(angle) * radius;
-    const cz = Math.cos(angle) * radius;
-    const mouseX = pointer.active ? (pointer.x / window.innerWidth - 0.5) * 8 : 0;
-    const mouseY = pointer.active ? (pointer.y / window.innerHeight - 0.5) * 5 : 0;
-    camera.position.set(cx + mouseX * 0.4, height - mouseY * 0.3, cz);
-    camera.lookAt(mouseX * 0.15, lookY, -8);
-    cityRoot.rotation.y = lerp(0, 0.1, p);
+  function updateCamera(shotT) {
+    const i0 = Math.min(1, Math.floor(shotT));
+    const i1 = Math.min(2, i0 + 1);
+    const local = smoothstep(shotT - i0);
+    const a = shots[i0];
+    const b = shots[i1];
+    const mouseX = pointer.active ? (pointer.x / window.innerWidth - 0.5) * 5 : 0;
+    const mouseY = pointer.active ? (pointer.y / window.innerHeight - 0.5) * 3 : 0;
+
+    const pos = lerpVec3(a.pos, b.pos, local);
+    const look = lerpVec3(a.look, b.look, local);
+    pos.x += mouseX * 0.45;
+    pos.y -= mouseY * 0.25;
+    look.x += mouseX * 0.12;
+
+    camera.fov = lerp(a.fov, b.fov, local);
+    camera.updateProjectionMatrix();
+    camera.position.copy(pos);
+    camera.lookAt(look);
+
+    // expose shot index for HUD / coords
+    root.dataset.shot = String(Math.round(shotT));
   }
 
   function updateBeacons() {
@@ -534,9 +875,9 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     if (!reducedMotion) intro = Math.min(1, intro + dt * 0.45);
     else intro = 1;
 
-    const target = sectionProgress();
-    smooth += (target - smooth) * (reducedMotion ? 1 : 0.07);
-    updateCamera(smooth);
+    const target = scrollShotProgress();
+    smoothShot += (target - smoothShot) * (reducedMotion ? 1 : 0.08);
+    updateCamera(smoothShot);
     updateBeacons();
     updateReticle();
 

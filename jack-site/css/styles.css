@@ -212,6 +212,29 @@ ol {
   inset: 0;
 }
 
+.scene-meta {
+  position: absolute;
+  top: 5.75rem;
+  left: 1.25rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+.scene-meta [data-city-nameplate] {
+  color: var(--signal);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+@media (min-width: 768px) {
+  .scene-meta { left: 2.5rem; top: 6.5rem; }
+}
+
 @media (max-width: 899px) {
   .beacon-label { display: none; }
 }
