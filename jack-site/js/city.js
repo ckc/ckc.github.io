@@ -832,10 +832,10 @@ function cityShots(city) {
         fov: 50,
       },
       {
-        // Contact — 高空俯視: angled bird's-eye over harbour grid (Ethan contact)
-        pos: new THREE.Vector3(95, 220, 145),
-        look: new THREE.Vector3(2, 4, 6),
-        fov: 46,
+        // Contact — 高空俯視 like Ethan: steep look-down onto harbour blocks + streets
+        pos: new THREE.Vector3(120, 280, 160),
+        look: new THREE.Vector3(0, 0, 4),
+        fov: 44,
       },
     ];
   }
@@ -851,10 +851,10 @@ function cityShots(city) {
       fov: 50,
     },
     {
-      // Contact — 高空俯視: angled bird's-eye over downtown + streets
-      pos: new THREE.Vector3(88, 225, 140),
-      look: new THREE.Vector3(-8, 3, 4),
-      fov: 46,
+      // Contact — 高空俯視 like Ethan: steep look-down onto downtown grid + streets
+      pos: new THREE.Vector3(110, 285, 155),
+      look: new THREE.Vector3(-6, 0, 4),
+      fov: 44,
     },
   ];
 }
@@ -1015,13 +1015,16 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
   const clock = new THREE.Clock();
 
   function updateCamera(shotT) {
-    const i0 = Math.min(1, Math.floor(shotT));
+    const clamped = Math.min(2, Math.max(0, shotT));
+    const i0 = Math.min(1, Math.floor(clamped));
     const i1 = Math.min(2, i0 + 1);
-    const local = smoothstep(shotT - i0);
+    const local = smoothstep(clamped - i0);
     const a = shots[i0];
     const b = shots[i1];
-    const mouseX = pointer.active ? (pointer.x / window.innerWidth - 0.5) * 5 : 0;
-    const mouseY = pointer.active ? (pointer.y / window.innerHeight - 0.5) * 3 : 0;
+    // less mouse sway on aerial so 俯視 stays stable
+    const mouseAmp = clamped > 1.55 ? 0.2 : 1;
+    const mouseX = pointer.active ? (pointer.x / window.innerWidth - 0.5) * 5 * mouseAmp : 0;
+    const mouseY = pointer.active ? (pointer.y / window.innerHeight - 0.5) * 3 * mouseAmp : 0;
 
     const pos = lerpVec3(a.pos, b.pos, local);
     const look = lerpVec3(a.look, b.look, local);
@@ -1034,8 +1037,7 @@ export function createEngine({ root, canvas, reducedMotion = false, mobile = fal
     camera.position.copy(pos);
     camera.lookAt(look);
 
-    // expose shot index for HUD / coords
-    root.dataset.shot = String(Math.round(shotT));
+    root.dataset.shot = String(Math.round(clamped));
   }
 
   function pickLandmarkAtPointer() {
